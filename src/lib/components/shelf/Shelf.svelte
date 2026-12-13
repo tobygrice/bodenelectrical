@@ -23,9 +23,10 @@
 	 * nearly match, while the heights stay similar.
 	 */
 	const items = [
-		{ href: '/about', label: 'About us', object: Photo, width: 64 },
-		{ href: '/our-work', label: 'Our work', object: Toolbox, width: 84 },
-		{ href: '/contact', label: 'Call us', object: Telephone, width: 72 }
+		{ href: '#about', label: 'About us', object: Photo, width: 64 },
+		{ href: '#our-work', label: 'Our work', object: Toolbox, width: 84 },
+		// Back up to the phone number, on the landing.
+		{ href: '#home', label: 'Call us', object: Telephone, width: 72 }
 	];
 </script>
 

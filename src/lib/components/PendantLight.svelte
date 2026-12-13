@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import grabCursorImage from '$lib/assets/cursor-grab.svg';
-	import hoverCursorImage from '$lib/assets/cursor-hover.svg';
 	import { Filament } from '$lib/pendant/filament';
 	import { OverheadLights } from '$lib/pendant/overhead';
 	import { PanelLights } from '$lib/pendant/panels';
@@ -18,43 +17,59 @@
 		type PanelPose
 	} from '$lib/pendant/render';
 
+	/*
+	 * The canvases fill the nearest positioned ancestor (the room), and
+	 * everything is measured from its top left corner, so the room can scroll
+	 * away once the lights are on.
+	 */
 	interface Props {
 		/**
 		 * Element the bulb is aimed at. It's kept well inside the pool of light and
 		 * receives `--shadow-x/y/blur/alpha` custom properties for the shadow cast
-		 * by the bulb, then by the work lights. If it's under the bulb, the cord is
-		 * kept short enough for the bulb to hang clear above it.
+		 * by the bulb, then by the work lights.
+		 *
+		 * If it's under the bulb, the bulb hangs clear above it; unless there's
+		 * room for the bulb in the gap below it, before the next thing under the
+		 * cord (as on phones), in which case it hangs there, its cord running
+		 * down past the target.
 		 */
 		target?: HTMLElement;
-		/** Other things standing off the wall that should cast shadows the same way. */
+		/**
+		 * Other things standing off the wall that should cast shadows the same way.
+		 * If they're under the bulb, it hangs clear above them.
+		 */
 		casters?: HTMLElement[];
 		/**
 		 * Something hanging from the ceiling on rods at its ends (the shelf). The
 		 * work lights keep clear of the rods: if it's off to the right, one hangs
 		 * centred over it and its twin is mirrored on the left; if it spans the
 		 * middle, a single one hangs centred within it. The pool of light reaches
-		 * it too.
-		 *
-		 * If it's under the bulb, the cord is kept short enough for the bulb to
-		 * hang clear above it. If the target is above it under the bulb as well
-		 * (as on phones), the bulb hangs in the gap between them, its cord running
-		 * down past the target.
+		 * it too, and if it's under the bulb, the bulb hangs clear above it.
 		 */
 		hangOver?: HTMLElement;
+		/** Start with the work lights already on and the bulb gone, as if `lightsOn()` ran long ago. */
+		lit?: boolean;
 	}
 
-	let { target, casters = [], hangOver }: Props = $props();
+	let { target, casters = [], hangOver, lit = false }: Props = $props();
 
-	let start: (() => void) | undefined;
+	let start: (() => Promise<void>) | undefined;
+	let held: (() => boolean) | undefined;
 
 	/**
 	 * Yank the cord into the ceiling, tearing the bulb off to fall; then drop
 	 * the panel work lights out of the ceiling, and strike them to light the
 	 * page evenly. Their brightness (0..1) is published as `--daylight` on the
-	 * root element; once they're steady, everything stops.
+	 * root element; once they're steady, everything stops. Resolves as they
+	 * first strike.
 	 */
-	export function lightsOn() {
-		start?.();
+	export function lightsOn(): Promise<void> {
+		return start?.() ?? Promise.resolve();
+	}
+
+	/** Whether someone's holding the bulb. */
+	export function isHeld() {
+		return held?.() ?? false;
 	}
 
 	let lightCanvas: HTMLCanvasElement;
@@ -62,9 +77,7 @@
 
 	/** The light map is a smooth gradient, so it can be rendered at reduced resolution. */
 	const LIGHT_SCALE = 0.5;
-	/** Lightning-bolt pointer shown over the bulb, hotspot at its sharp point; the system hand is the fallback. */
-	const HOVER_CURSOR = `url("${hoverCursorImage}") 10 3, grab`;
-	/** The same bolt, smaller, while the bulb is held. */
+	/** Lightning-bolt pointer shown while the bulb is held, hotspot at its sharp point; the system hand is the fallback. */
 	const GRAB_CURSOR = `url("${grabCursorImage}") 10 3, grabbing`;
 	/** Knocks harder than this (m/s) make the filament flicker. */
 	const JOLT_THRESHOLD = 2.5;
@@ -75,24 +88,62 @@
 	const OVERHEAD_SHADOW_SOFTNESS = 0.8;
 	/** Seconds from the bulb being torn off to the panels letting go: the bulb's on its way out by then. */
 	const DROP_DELAY = 0.35;
+	/** The least room (px) the bulb needs either side to hang in a gap. */
+	const BULB_ROOM = 12;
+
+	interface Box {
+		left: number;
+		top: number;
+		right: number;
+		bottom: number;
+	}
 
 	onMount(() => {
 		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
 		const fixtureCtx = fixtureCanvas.getContext('2d');
 		if (!lightCtx || !fixtureCtx) return;
 
+		const startLit = lit;
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const filament = new Filament({ gentle: reducedMotion });
 		const overhead = new OverheadLights({ gentle: reducedMotion });
 		// Simulated for the most panels a layout has; a single panel uses the first.
 		const panels = new PanelLights(2, { gentle: reducedMotion });
+
+		/** Where the room's top left corner is on screen: everything's measured from there. */
+		let origin = { x: 0, y: 0 };
+		let width = 0;
+		let height = 0;
+		function locate() {
+			const room = lightCanvas.getBoundingClientRect();
+			origin = { x: room.left, y: room.top };
+			width = room.width || window.innerWidth;
+			height = room.height || window.innerHeight;
+		}
+		/** An element's box, in the room. */
+		function boxOf(el: HTMLElement): Box {
+			const b = el.getBoundingClientRect();
+			return {
+				left: b.left - origin.x,
+				top: b.top - origin.y,
+				right: b.right - origin.x,
+				bottom: b.bottom - origin.y
+			};
+		}
+		locate();
+
 		const pose = {
-			layout: panelLayout(window.innerWidth, window.innerHeight),
+			layout: panelLayout(width, height),
 			offsets: [0, 0],
 			opacity: 0
 		} satisfies PanelPose;
 		/** Whether the lights-on sequence has started. */
 		let begun = false;
+		/** Whether the bulb's been taken down without being seen to go (when starting lit). */
+		let removed = false;
+		/** Whether the work lights have struck yet, and who's waiting for them to. */
+		let struck = false;
+		let waiting: (() => void)[] = [];
 		/** Countdown to dropping the panels, once the bulb's been torn off. */
 		let dropIn: number | null = null;
 		const model: LightModel = { distance: 600, exposure: 4.5 };
@@ -111,8 +162,6 @@
 		let measuredCasters: HTMLElement[] | undefined;
 		let measuredHangOver: HTMLElement | undefined;
 
-		let width = window.innerWidth;
-		let height = window.innerHeight;
 		let rawDpr = window.devicePixelRatio || 1;
 		let dpr = Math.min(rawDpr, 2);
 		const pendant = new Pendant(layoutFor(width, height), reducedMotion ? 0 : 0.1);
@@ -127,16 +176,22 @@
 			/** From the end of the cord to the bottom of the glass. */
 			const bulbLength = bulbOffset + r;
 			let cordLength = clamp(h * 0.4, 90, 560);
-			const shelf = hangOver?.getBoundingClientRect();
-			const logo = target?.getBoundingClientRect();
-			const below = [shelf, logo].filter((box): box is DOMRect => !!box && underCord(box, w));
-			if (shelf && logo && below.length === 2 && logo.bottom < shelf.top) {
-				// Centred in the gap between the target and the shelf (on phones, the logo and menu).
-				cordLength = (logo.bottom + shelf.top - bulbLength) / 2;
+			const clearance = clamp(h * 0.04, 20, 48);
+			const others = [hangOver, ...casters]
+				.flatMap((el) => (el ? [boxOf(el)] : []))
+				.filter((box) => underCord(box, w));
+			const aim = target && boxOf(target);
+			if (aim && underCord(aim, w)) {
+				const next = Math.min(...others.filter((b) => b.top >= aim.bottom).map((b) => b.top));
+				if (Number.isFinite(next) && next - aim.bottom >= bulbLength + 2 * BULB_ROOM) {
+					// Centred in the gap below it (on phones, between the logo and the button).
+					cordLength = (aim.bottom + next - bulbLength) / 2;
+				} else {
+					// Clear above it (on desktop, the logo).
+					cordLength = Math.min(cordLength, aim.top - clearance - bulbLength);
+				}
 			} else {
-				// Clear above whatever's under it (on desktop, the logo).
-				const clearance = clamp(h * 0.04, 20, 48);
-				for (const box of below) cordLength = Math.min(cordLength, box.top - clearance - bulbLength);
+				for (const box of others) cordLength = Math.min(cordLength, box.top - clearance - bulbLength);
 			}
 			cordLength = Math.max(90, cordLength);
 			return {
@@ -152,8 +207,7 @@
 		}
 
 		function resize() {
-			width = window.innerWidth;
-			height = window.innerHeight;
+			locate();
 			rawDpr = window.devicePixelRatio || 1;
 			dpr = Math.min(rawDpr, 2);
 			fixtureCanvas.width = Math.round(width * dpr);
@@ -167,13 +221,14 @@
 			render();
 		}
 
-		/** Whether a box is right under the cord, as things are on phones. */
-		function underCord(box: DOMRect, w: number) {
+		/** Whether a box is right under the cord. */
+		function underCord(box: Box, w: number) {
 			return box.left < w / 2 && box.right > w / 2;
 		}
 
 		/** Size the pool of light so the target and the shelf sit comfortably inside it. */
 		function measure() {
+			locate();
 			const L = pendant.layout;
 			const restX = L.anchorX;
 			const restY = L.anchorY + L.cordLength + L.bulbOffset;
@@ -182,21 +237,21 @@
 			measuredHangOver = hangOver;
 			let over: { left: number; right: number } | undefined;
 			if (hangOver) {
-				const box = hangOver.getBoundingClientRect();
+				const box = boxOf(hangOver);
 				over = { left: box.left, right: box.right };
 			}
 			pose.layout = panelLayout(width, height, over);
 			shadowed = [target, ...casters].flatMap((el) => {
 				if (!el) return [];
-				const box = el.getBoundingClientRect();
-				return [{ el, x: box.left + box.width / 2, y: box.top + box.height / 2, shadow: '' }];
+				const box = boxOf(el);
+				return [{ el, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, shadow: '' }];
 			});
-			const lit = [target, hangOver].flatMap((el) => {
+			const inPool = [target, hangOver].flatMap((el) => {
 				if (!el) return [];
-				const box = el.getBoundingClientRect();
-				return [Math.hypot(box.left + box.width / 2 - restX, box.top + box.height / 2 - restY)];
+				const box = boxOf(el);
+				return [Math.hypot((box.left + box.right) / 2 - restX, (box.top + box.bottom) / 2 - restY)];
 			});
-			const reach = lit.length > 0 ? Math.max(...lit) : Math.hypot(width, height) * 0.4;
+			const reach = inPool.length > 0 ? Math.max(...inPool) : Math.hypot(width, height) * 0.4;
 			model.distance = clamp(reach, 160, 1600);
 			depth = clamp(L.bulbRadius * TARGET_DEPTH, 5, 12);
 		}
@@ -225,7 +280,7 @@
 			light.ambient += daylight * 0.95;
 			// Without the fall (reduced motion), the bulb simply fades into the lit room.
 			// Once it's fallen out of sight it's gone for good, however the window changes.
-			const opacity = reducedMotion ? 1 - daylight : pendant.gone ? 0 : 1;
+			const opacity = removed ? 0 : reducedMotion ? 1 - daylight : pendant.gone ? 0 : 1;
 			pose.offsets[0] = panels.offset(0);
 			pose.offsets[1] = panels.offset(1);
 			pose.opacity = panels.opacity;
@@ -314,19 +369,29 @@
 			pendant.update(dt);
 			filament.update(dt);
 			overhead.update(dt);
+			if (!struck && overhead.level >= 0.5) strike();
 			const knock = pendant.takeImpact();
 			if (knock > JOLT_THRESHOLD) filament.jolt((knock - JOLT_THRESHOLD) / 6);
 
 			render();
 
 			// Lights on, panels still and the bulb gone: from here it's a static page.
-			if (overhead.settled && panels.settled && (pendant.gone || reducedMotion)) {
+			if (overhead.settled && panels.settled && (pendant.gone || reducedMotion || removed)) {
 				cancelAnimationFrame(raf);
 			}
 		}
 
+		function strike() {
+			struck = true;
+			for (const resolve of waiting) resolve();
+			waiting = [];
+		}
+
 		start = () => {
-			if (begun) return;
+			const struckNow = struck
+				? Promise.resolve()
+				: new Promise<void>((resolve) => waiting.push(resolve));
+			if (begun) return struckNow;
 			begun = true;
 			// Hands off the bulb: it's going.
 			if (pendant.isGrabbing) pendant.endGrab();
@@ -336,7 +401,9 @@
 			if (!reducedMotion) pendant.detach();
 			filament.cut();
 			dropIn = reducedMotion ? 0 : DROP_DELAY;
+			return struckNow;
 		};
+		held = () => pendant.isGrabbing;
 
 		/**
 		 * ...and in with the new lights, from just out of sight above the screen.
@@ -369,29 +436,26 @@
 			e.stopPropagation();
 		}
 
-		// The pointer only touches the bulb while it's held: hovering does nothing
-		// but show the grab cursor.
+		// The pointer only touches the bulb while it's held: hovering does nothing.
 		function onPointerMove(e: PointerEvent) {
-			if (begun) return;
-			if (pendant.isGrabbing) {
-				pendant.movePointer(e.clientX, e.clientY);
-			} else if (e.pointerType === 'mouse') {
-				setCursor(pendant.hitTest(e.clientX, e.clientY) ? HOVER_CURSOR : '');
-			}
+			if (begun || !pendant.isGrabbing) return;
+			pendant.movePointer(e.clientX - origin.x, e.clientY - origin.y);
 		}
 
 		function onPointerDown(e: PointerEvent) {
 			swallowClick = false;
 			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
+			const x = e.clientX - origin.x;
+			const y = e.clientY - origin.y;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
-			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;
+			if (!pendant.hitTest(x, y, slop)) return;
 			e.preventDefault();
-			pendant.startGrab(e.clientX, e.clientY);
+			pendant.startGrab(x, y);
 			setCursor(GRAB_CURSOR);
 		}
 
-		function onPointerUp(e: PointerEvent) {
+		function onPointerUp() {
 			if (pendant.isGrabbing) {
 				pendant.endGrab();
 				swallowClick = true;
@@ -400,9 +464,7 @@
 			}
 			// Let go of the bulb entirely, so the pointer stops affecting it.
 			pendant.clearPointer();
-			if (e.pointerType === 'mouse') {
-				setCursor(pendant.hitTest(e.clientX, e.clientY) ? HOVER_CURSOR : '');
-			}
+			setCursor('');
 		}
 
 		function onPointerGone() {
@@ -420,8 +482,16 @@
 		window.addEventListener('blur', onPointerGone);
 		root.addEventListener('pointerleave', onPointerGone);
 
+		if (startLit) {
+			// Already on, and the bulb's long gone.
+			begun = removed = true;
+			panels.place();
+			overhead.switchOn(true);
+			strike();
+		} else {
+			filament.switchOn();
+		}
 		resize();
-		filament.switchOn();
 		// The web font can nudge the layout as it arrives, so measure again once it has.
 		let destroyed = false;
 		document.fonts?.ready.then(() => {
@@ -442,6 +512,8 @@
 			root.style.removeProperty('--daylight');
 			setCursor('');
 			start = undefined;
+			held = undefined;
+			strike();
 			destroyed = true;
 		};
 	});

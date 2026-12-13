@@ -46,8 +46,13 @@ export class OverheadLights {
 		return this.switchedOn && !this.queue.length && this.level > 0.999;
 	}
 
-	switchOn() {
+	/** Strike them; or, `instantly`, have them already on and steady. */
+	switchOn(instantly = false) {
 		if (this.switchedOn) return;
+		if (instantly) {
+			this.target = this.level = 1;
+			return;
+		}
 		for (const [at, level] of this.gentle ? GENTLE : STRIKE) {
 			this.queue.push([this.time + at, level]);
 		}

@@ -45,6 +45,15 @@ export class PanelLights {
 		if (!this.gentle) this.y.fill(-fall);
 	}
 
+	/** Already hanging at rest, as if they'd dropped long ago. */
+	place() {
+		this.dropped = true;
+		this.y.fill(0);
+		this.v.fill(0);
+		this.wait.fill(0);
+		this.time = FADE_TIME;
+	}
+
 	offset(i: number) {
 		return this.y[i];
 	}

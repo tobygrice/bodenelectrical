@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!-- A lightning bolt based on the one in the Boden Electrical emblem, pointed at both ends.
-       The top point at (10.3, 3) is the hotspot. The navy outline keeps it visible over the lit bulb. -->
-  <polygon points="10.27,3.04 14.46,14.94 10.55,14.94 22.83,30.66 18.64,18.76 22.55,18.76" fill="#fff" stroke="#00112e" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>
-</svg>
