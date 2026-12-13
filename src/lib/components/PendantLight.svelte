@@ -1,0 +1,256 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { Filament } from '$lib/pendant/filament';
+	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
+	import {
+		BULB,
+		drawFixture,
+		drawLightMap,
+		wallLight,
+		type LightModel,
+		type LightState
+	} from '$lib/pendant/render';
+
+	interface Props {
+		/**
+		 * Element the bulb is aimed at. It's kept well inside the pool of light and
+		 * receives `--shadow-x/y/blur/alpha` custom properties for the shadow it casts.
+		 */
+		target?: HTMLElement;
+	}
+
+	let { target }: Props = $props();
+
+	let lightCanvas: HTMLCanvasElement;
+	let fixtureCanvas: HTMLCanvasElement;
+
+	/** The light map is a smooth gradient, so it can be rendered at reduced resolution. */
+	const LIGHT_SCALE = 0.5;
+	/** Knocks harder than this (m/s) make the filament flicker. */
+	const JOLT_THRESHOLD = 2.5;
+	/** How far the target sign stands off the wall, as a fraction of the bulb radius. */
+	const TARGET_DEPTH = 0.4;
+
+	onMount(() => {
+		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
+		const fixtureCtx = fixtureCanvas.getContext('2d');
+		if (!lightCtx || !fixtureCtx) return;
+
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const filament = new Filament({ gentle: reducedMotion });
+		const model: LightModel = { distance: 600, exposure: 4.5 };
+		const light: LightState = {
+			x: 0,
+			y: 0,
+			luminance: 0,
+			temperature: 0,
+			color: filament.color,
+			ambient: 0
+		};
+		const sign = { x: 0, y: 0, depth: 8 };
+		let measured: HTMLElement | undefined;
+		let shadow = '';
+
+		let width = window.innerWidth;
+		let height = window.innerHeight;
+		let rawDpr = window.devicePixelRatio || 1;
+		let dpr = Math.min(rawDpr, 2);
+		const pendant = new Pendant(layoutFor(width, height), reducedMotion ? 0 : 0.1);
+
+		let dirty = true;
+		let drawnLuminance = -1;
+
+		function layoutFor(w: number, h: number): PendantLayout {
+			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
+			return {
+				anchorX: w / 2,
+				anchorY: 0,
+				cordLength: clamp(h * 0.4, 90, 560),
+				bulbRadius: r,
+				bulbOffset: BULB.glassCentre * r,
+				socketRadius: BULB.socketHalfWidth * r,
+				width: w,
+				height: h
+			};
+		}
+
+		function resize() {
+			width = window.innerWidth;
+			height = window.innerHeight;
+			rawDpr = window.devicePixelRatio || 1;
+			dpr = Math.min(rawDpr, 2);
+			fixtureCanvas.width = Math.round(width * dpr);
+			fixtureCanvas.height = Math.round(height * dpr);
+			lightCanvas.width = Math.ceil(width * LIGHT_SCALE);
+			lightCanvas.height = Math.ceil(height * LIGHT_SCALE);
+			pendant.setLayout(layoutFor(width, height));
+			measure();
+			// Resizing wipes the canvases, so repaint straight away rather than flash.
+			dirty = true;
+			render();
+		}
+
+		/** Size the pool of light so the target sits comfortably inside it. */
+		function measure() {
+			const L = pendant.layout;
+			const restX = L.anchorX;
+			const restY = L.anchorY + L.cordLength + L.bulbOffset;
+			let reach = Math.hypot(width, height) * 0.4;
+			measured = target;
+			if (target) {
+				const box = target.getBoundingClientRect();
+				sign.x = box.left + box.width / 2;
+				sign.y = box.top + box.height / 2;
+				reach = Math.hypot(sign.x - restX, sign.y - restY);
+			}
+			model.distance = clamp(reach, 160, 1600);
+			sign.depth = clamp(L.bulbRadius * TARGET_DEPTH, 5, 12);
+		}
+
+		function render() {
+			const luminance = filament.luminance;
+			const moving = pendant.isGrabbing || pendant.speed > 0.2;
+			if (!dirty && !moving && Math.abs(luminance - drawnLuminance) < 1e-4) return;
+			dirty = false;
+			drawnLuminance = luminance;
+
+			light.x = pendant.x[pendant.glass];
+			light.y = pendant.y[pendant.glass];
+			light.luminance = luminance;
+			light.temperature = filament.temperature;
+			light.ambient = 0.045 + 0.03 * luminance;
+
+			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model);
+			drawFixture(fixtureCtx!, pendant, light, model, dpr);
+			castShadow();
+		}
+
+		/** The target is a sign standing slightly off the wall, so the bulb throws its shadow. */
+		function castShadow() {
+			if (!target) return;
+			const dx = sign.x - light.x;
+			const dy = sign.y - light.y;
+			const k = sign.depth / model.distance;
+			const direct = wallLight(light, model, sign.x, sign.y);
+			const next = [
+				(dx * k).toFixed(1),
+				(dy * k).toFixed(1),
+				(1.5 + sign.depth * 0.5).toFixed(1),
+				((0.75 * direct) / (direct + light.ambient)).toFixed(2)
+			];
+			const key = next.join();
+			if (key === shadow) return;
+			shadow = key;
+			const style = target.style;
+			style.setProperty('--shadow-x', `${next[0]}px`);
+			style.setProperty('--shadow-y', `${next[1]}px`);
+			style.setProperty('--shadow-blur', `${next[2]}px`);
+			style.setProperty('--shadow-alpha', next[3]);
+		}
+
+		let last = performance.now();
+		let raf = requestAnimationFrame(frame);
+
+		function frame(now: number) {
+			raf = requestAnimationFrame(frame);
+			const dt = Math.min((now - last) / 1000, 0.1);
+			last = now;
+
+			if ((window.devicePixelRatio || 1) !== rawDpr) resize();
+			if (target !== measured) {
+				measure();
+				dirty = true;
+			}
+
+			pendant.update(dt);
+			filament.update(dt);
+			const knock = pendant.takeImpact();
+			if (knock > JOLT_THRESHOLD) filament.jolt((knock - JOLT_THRESHOLD) / 6);
+
+			render();
+		}
+
+		function setCursor(cursor: string) {
+			if (document.body.style.cursor !== cursor) document.body.style.cursor = cursor;
+		}
+
+		function onPointerMove(e: PointerEvent) {
+			pendant.movePointer(e.clientX, e.clientY);
+			if (pendant.isGrabbing || e.pointerType !== 'mouse') return;
+			setCursor(pendant.hitTest(e.clientX, e.clientY) ? 'grab' : '');
+		}
+
+		function onPointerDown(e: PointerEvent) {
+			if (e.pointerType === 'mouse' && e.button !== 0) return;
+			pendant.movePointer(e.clientX, e.clientY);
+			// Fingers are imprecise, so be generous with touch.
+			const slop = e.pointerType === 'mouse' ? 6 : 18;
+			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;
+			e.preventDefault();
+			pendant.startGrab(e.clientX, e.clientY);
+			setCursor('grabbing');
+		}
+
+		function onPointerUp(e: PointerEvent) {
+			if (pendant.isGrabbing) pendant.endGrab();
+			if (e.pointerType === 'mouse') {
+				setCursor(pendant.hitTest(e.clientX, e.clientY) ? 'grab' : '');
+			} else {
+				// A lifted finger is no longer in the scene.
+				pendant.clearPointer();
+			}
+		}
+
+		function onPointerGone() {
+			pendant.clearPointer();
+			setCursor('');
+		}
+
+		const root = document.documentElement;
+		window.addEventListener('resize', resize);
+		window.addEventListener('pointermove', onPointerMove, { passive: true });
+		window.addEventListener('pointerdown', onPointerDown);
+		window.addEventListener('pointerup', onPointerUp);
+		window.addEventListener('pointercancel', onPointerGone);
+		window.addEventListener('blur', onPointerGone);
+		root.addEventListener('pointerleave', onPointerGone);
+
+		resize();
+		filament.switchOn();
+
+		return () => {
+			cancelAnimationFrame(raf);
+			window.removeEventListener('resize', resize);
+			window.removeEventListener('pointermove', onPointerMove);
+			window.removeEventListener('pointerdown', onPointerDown);
+			window.removeEventListener('pointerup', onPointerUp);
+			window.removeEventListener('pointercancel', onPointerGone);
+			window.removeEventListener('blur', onPointerGone);
+			root.removeEventListener('pointerleave', onPointerGone);
+			setCursor('');
+		};
+	});
+
+	function clamp(v: number, min: number, max: number) {
+		return Math.min(Math.max(v, min), max);
+	}
+</script>
+
+<canvas class="light-map" bind:this={lightCanvas} aria-hidden="true"></canvas>
+<canvas class="fixture" bind:this={fixtureCanvas} aria-hidden="true"></canvas>
+
+<style>
+	canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.light-map {
+		mix-blend-mode: multiply;
+		/* Lights off until the script takes over, so the page never flashes lit. */
+		background: rgb(10 11 15);
+	}
+</style>
