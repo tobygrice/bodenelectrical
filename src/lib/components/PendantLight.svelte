@@ -4,15 +4,18 @@
 	import hoverCursorImage from '$lib/assets/cursor-hover.svg';
 	import { Filament } from '$lib/pendant/filament';
 	import { OverheadLights } from '$lib/pendant/overhead';
+	import { PanelLights } from '$lib/pendant/panels';
 	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
 	import {
 		BULB,
 		drawFixture,
 		drawLightMap,
 		overheadFixtures,
+		panelLayout,
 		wallLight,
 		type LightModel,
-		type LightState
+		type LightState,
+		type PanelPose
 	} from '$lib/pendant/render';
 
 	interface Props {
@@ -24,17 +27,22 @@
 		target?: HTMLElement;
 		/** Other things standing off the wall that should cast shadows the same way. */
 		casters?: HTMLElement[];
+		/**
+		 * The right-hand work light hangs centred over this, narrow enough to
+		 * clear anything hanging at its edges; its twin is mirrored on the left.
+		 */
+		hangOver?: HTMLElement;
 	}
 
-	let { target, casters = [] }: Props = $props();
+	let { target, casters = [], hangOver }: Props = $props();
 
 	let start: (() => void) | undefined;
 
 	/**
-	 * Yank the cord into the ceiling, tearing the bulb off to fall, while
-	 * overhead work lights strike and light the page evenly. Their brightness
-	 * (0..1) is published as `--daylight` on the root element; once they're
-	 * steady, everything stops.
+	 * Drop two panel work lights out of the ceiling; once they've landed, yank
+	 * the cord into the ceiling, tearing the bulb off to fall, as the panels
+	 * strike and light the page evenly. Their brightness (0..1) is published
+	 * as `--daylight` on the root element; once they're steady, everything stops.
 	 */
 	export function lightsOn() {
 		start?.();
@@ -56,6 +64,8 @@
 	/** The work lights' shadow: how dark it gets, and its softness relative to the sign's depth. */
 	const OVERHEAD_SHADOW_ALPHA = 0.55;
 	const OVERHEAD_SHADOW_SOFTNESS = 0.8;
+	/** Seconds from the panels letting go to the bulb being torn off: long enough to see them land. */
+	const PANEL_LEAD = 0.45;
 
 	onMount(() => {
 		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
@@ -65,6 +75,14 @@
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const filament = new Filament({ gentle: reducedMotion });
 		const overhead = new OverheadLights({ gentle: reducedMotion });
+		const panels = new PanelLights(2, { gentle: reducedMotion });
+		const pose = {
+			layout: panelLayout(window.innerWidth, window.innerHeight),
+			offsets: [0, 0],
+			opacity: 0
+		} satisfies PanelPose;
+		/** Countdown to tearing the bulb off, once the panels are dropping. */
+		let tearIn: number | null = null;
 		const model: LightModel = { distance: 600, exposure: 4.5 };
 		const light: LightState = {
 			x: 0,
@@ -79,6 +97,7 @@
 		let depth = 8;
 		let measuredTarget: HTMLElement | undefined;
 		let measuredCasters: HTMLElement[] | undefined;
+		let measuredHangOver: HTMLElement | undefined;
 
 		let width = window.innerWidth;
 		let height = window.innerHeight;
@@ -127,6 +146,13 @@
 			const restY = L.anchorY + L.cordLength + L.bulbOffset;
 			measuredTarget = target;
 			measuredCasters = casters;
+			measuredHangOver = hangOver;
+			let over: { x: number; width: number } | undefined;
+			if (hangOver) {
+				const box = hangOver.getBoundingClientRect();
+				over = { x: box.left + box.width / 2, width: box.width };
+			}
+			pose.layout = panelLayout(width, height, over);
 			shadowed = [target, ...casters].flatMap((el) => {
 				if (!el) return [];
 				const box = el.getBoundingClientRect();
@@ -143,7 +169,7 @@
 		function render() {
 			const luminance = filament.luminance;
 			const daylight = overhead.level;
-			const moving = pendant.isGrabbing || pendant.speed > 0.2;
+			const moving = pendant.isGrabbing || pendant.speed > 0.2 || panels.moving;
 			const changed =
 				Math.abs(luminance - drawnLuminance) > 1e-4 || Math.abs(daylight - drawnDaylight) > 1e-3;
 			if (!dirty && !moving && !changed) return;
@@ -157,14 +183,18 @@
 			light.temperature = filament.temperature;
 			light.ambient = 0.045 + 0.03 * luminance;
 
-			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, daylight);
+			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, pose.layout, daylight);
 			castShadow(daylight);
 
 			// The fixture is drawn over the light map, so light it by hand.
 			light.ambient += daylight * 0.95;
 			// Without the fall (reduced motion), the bulb simply fades into the lit room.
-			const opacity = reducedMotion ? 1 - daylight : 1;
-			drawFixture(fixtureCtx!, pendant, light, model, dpr, daylight, opacity);
+			// Once it's fallen out of sight it's gone for good, however the window changes.
+			const opacity = reducedMotion ? 1 - daylight : pendant.gone ? 0 : 1;
+			pose.offsets[0] = panels.offset(0);
+			pose.offsets[1] = panels.offset(1);
+			pose.opacity = panels.opacity;
+			drawFixture(fixtureCtx!, pendant, light, model, dpr, pose, daylight, opacity);
 
 			root.style.setProperty('--daylight', daylight.toFixed(3));
 		}
@@ -177,7 +207,7 @@
 		 */
 		function castShadow(daylight: number) {
 			if (shadowed.length === 0) return;
-			const fixtures = overheadFixtures(width, height);
+			const fixtures = overheadFixtures(pose.layout);
 			const k = depth / model.distance;
 			const ko = depth / height;
 
@@ -230,11 +260,19 @@
 			last = now;
 
 			if ((window.devicePixelRatio || 1) !== rawDpr) resize();
-			if (target !== measuredTarget || casters !== measuredCasters) {
+			if (target !== measuredTarget || casters !== measuredCasters || hangOver !== measuredHangOver) {
 				measure();
 				dirty = true;
 			}
 
+			if (tearIn !== null) {
+				tearIn -= dt;
+				if (tearIn <= 0) {
+					tearIn = null;
+					tear();
+				}
+			}
+			panels.update(dt);
 			pendant.update(dt);
 			filament.update(dt);
 			overhead.update(dt);
@@ -243,17 +281,30 @@
 
 			render();
 
-			// Lights on and the fixture gone: from here it's a static page.
-			if (overhead.settled && (pendant.gone || reducedMotion)) cancelAnimationFrame(raf);
+			// Lights on, panels still and the bulb gone: from here it's a static page.
+			if (overhead.settled && panels.settled && (pendant.gone || reducedMotion)) {
+				cancelAnimationFrame(raf);
+			}
 		}
 
 		start = () => {
-			if (overhead.switchedOn) return;
+			if (panels.dropped) return;
+			// Hands off the bulb: it's about to go.
+			if (pendant.isGrabbing) pendant.endGrab();
+			pendant.clearPointer();
+			setCursor('');
+			// Let go from just out of sight above the screen.
+			const P = pose.layout;
+			panels.drop(P.top + P.thickness + 4);
+			tearIn = reducedMotion ? 0 : PANEL_LEAD;
+		};
+
+		/** The new lights are in: out with the old bulb, and switch on. */
+		function tear() {
 			if (!reducedMotion) pendant.detach();
 			filament.cut();
 			overhead.switchOn();
-			setCursor('');
-		};
+		}
 
 		// Tracked separately because browsers normalise url() values when stored.
 		let cursorNow = '';
@@ -278,7 +329,7 @@
 		// The pointer only touches the bulb while it's held: hovering does nothing
 		// but show the grab cursor.
 		function onPointerMove(e: PointerEvent) {
-			if (overhead.switchedOn) return;
+			if (panels.dropped) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(e.clientX, e.clientY);
 			} else if (e.pointerType === 'mouse') {
@@ -288,7 +339,7 @@
 
 		function onPointerDown(e: PointerEvent) {
 			swallowClick = false;
-			if (overhead.switchedOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+			if (panels.dropped || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
 			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;

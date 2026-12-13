@@ -74,6 +74,7 @@ export function drawLightMap(
 	scale: number,
 	light: LightState,
 	model: LightModel,
+	panels: PanelLayout,
 	daylight = 0
 ) {
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -82,38 +83,50 @@ export function drawLightMap(
 	ctx.fillStyle = rgba(a * 0.9, a, a * 1.3);
 	ctx.fillRect(0, 0, width, height);
 	if (light.luminance >= 0.001) drawBulbLight(ctx, width, height, light, model);
-	if (daylight > 0) drawOverheadLight(ctx, width, height, daylight);
+	if (daylight > 0) drawOverheadLight(ctx, width, height, panels, daylight);
 }
 
 /** Cool white of fluorescent tubes, against the bulb's warm light. */
 const TUBE = [0.93, 0.97, 1] as const;
-/** Overhead light reaching the wall at the top and bottom of the screen. */
-const OVERHEAD_TOP = 1;
+/**
+ * Overhead light reaching the wall: above the panels (only what bounces back
+ * off the room), at its brightest a little below them, and at the bottom of
+ * the screen.
+ */
+const OVERHEAD_ABOVE = 0.8;
+const OVERHEAD_PEAK = 1;
 const OVERHEAD_BOTTOM = 0.72;
+/** How far below the panels the wall is brightest, as a fraction of the screen height. */
+const OVERHEAD_PEAK_BELOW = 0.12;
 /** Glow on the wall right under each fixture, as added brightness. */
 const OVERHEAD_POOL = 0.17;
 const POOL_COLOR = [0.72, 0.84, 1] as const;
-/** Roughly how far apart the fixtures hang, px. */
-const FIXTURE_SPACING = 640;
 
 /**
- * Work lights in a row above the top of the screen, falling off down the
- * wall. Blended in over the bulb's light by `level`. The glow right under
- * each fixture is in `drawOverheadGlow`, since a multiplied light map can
- * only darken.
+ * The work lights (two suspended panels near the top). They shine downward,
+ * so the wall above them only gets light bounced back off the room; below,
+ * it's brightest a little way down and falls off towards the floor. Blended
+ * in over the bulb's light by `level`. The glow right under each panel is in
+ * `drawOverheadGlow`, since a multiplied light map can only darken.
  */
 function drawOverheadLight(
 	ctx: CanvasRenderingContext2D,
 	width: number,
 	height: number,
+	panels: PanelLayout,
 	level: number
 ) {
 	const [tr, tg, tb] = TUBE;
 	const fall = ctx.createLinearGradient(0, 0, 0, height);
-	for (const s of [0, 0.25, 0.5, 0.75, 1]) {
+	const source = Math.min((panels.top + panels.thickness) / height, 0.5);
+	const peak = source + OVERHEAD_PEAK_BELOW;
+	const stop = (s: number, v: number) => fall.addColorStop(s, rgba(tr * v, tg * v, tb * v));
+	stop(0, OVERHEAD_ABOVE);
+	stop(source, OVERHEAD_ABOVE + (OVERHEAD_PEAK - OVERHEAD_ABOVE) * 0.35);
+	for (const t of [0, 0.25, 0.5, 0.75, 1]) {
 		// Eases off quickly near the lights, then levels out lower down.
-		const v = OVERHEAD_BOTTOM + (OVERHEAD_TOP - OVERHEAD_BOTTOM) * (1 - s) ** 1.6;
-		fall.addColorStop(s, rgba(tr * v, tg * v, tb * v));
+		const v = OVERHEAD_BOTTOM + (OVERHEAD_PEAK - OVERHEAD_BOTTOM) * (1 - t) ** 1.6;
+		stop(peak + (1 - peak) * t, v);
 	}
 	ctx.globalAlpha = level;
 	ctx.fillStyle = fall;
@@ -121,29 +134,64 @@ function drawOverheadLight(
 	ctx.globalAlpha = 1;
 }
 
-/** Where the work lights hang: a row just above the top of the screen. */
-export function overheadFixtures(width: number, height: number) {
-	const count = Math.max(2, Math.round(width / FIXTURE_SPACING));
-	return Array.from({ length: count }, (_, i) => ({
-		x: ((i + 0.5) / count) * width,
-		y: -height * 0.12
-	}));
+export interface PanelLayout {
+	/** Centre of each panel, px. */
+	xs: readonly number[];
+	width: number;
+	thickness: number;
+	/** Top of each panel at rest, px. */
+	top: number;
+}
+
+/**
+ * The work lights: two slim LED panels, hung just below the top of the
+ * screen, mirrored about its centre. Given something to hang `over` (its
+ * centre and width, px), the right-hand one is centred above it and narrow
+ * enough to clear anything hanging at its edges.
+ */
+export function panelLayout(
+	width: number,
+	height: number,
+	over?: { x: number; width: number }
+): PanelLayout {
+	let panel = clamp(width * 0.2, 110, 400);
+	let right = width * 0.75;
+	if (over) {
+		right = over.x;
+		panel = Math.max(40, Math.min(panel, over.width * 0.95 - 24));
+	}
+	return {
+		xs: [width - right, right],
+		width: panel,
+		thickness: clamp(width * 0.0055, 6, 11),
+		top: clamp(height * 0.04, 18, 46)
+	};
+}
+
+/** Where the light comes from: the underside of each panel. */
+export function overheadFixtures(P: PanelLayout) {
+	return P.xs.map((x) => ({ x, y: P.top + P.thickness }));
 }
 
 /** Brightened wall in a soft pool under each work light, just above the screen. */
-function drawOverheadGlow(ctx: CanvasRenderingContext2D, width: number, height: number, level: number) {
+function drawOverheadGlow(ctx: CanvasRenderingContext2D, P: PanelLayout, height: number, level: number) {
 	if (level <= 0) return;
 	const [pr, pg, pb] = POOL_COLOR;
 	const reach = height * 0.72;
 	ctx.globalCompositeOperation = 'lighter';
-	for (const { x: fx, y: fy } of overheadFixtures(width, height)) {
-		const pool = ctx.createRadialGradient(fx, fy, 0, fx, fy, reach);
+	for (const { x: fx, y: fy } of overheadFixtures(P)) {
+		// A cone, not a circle: the gradient runs from the panel out to a circle
+		// hanging below it, whose top only just clears the panel. So the pool
+		// dies away within a few px above the light, and spreads wide below it.
+		const cy = fy + reach * 0.5;
+		const r = reach * 0.55;
+		const pool = ctx.createRadialGradient(fx, fy, 0, fx, cy, r);
 		pool.addColorStop(0, rgba(pr, pg, pb, OVERHEAD_POOL * level));
 		pool.addColorStop(0.3, rgba(pr, pg, pb, OVERHEAD_POOL * 0.5 * level));
 		pool.addColorStop(0.65, rgba(pr, pg, pb, OVERHEAD_POOL * 0.12 * level));
 		pool.addColorStop(1, rgba(pr, pg, pb, 0));
 		ctx.fillStyle = pool;
-		ctx.fillRect(fx - reach, 0, reach * 2, reach + fy);
+		ctx.fillRect(fx - r, cy - r, r * 2, r * 2);
 	}
 	ctx.globalCompositeOperation = 'source-over';
 }
@@ -179,9 +227,17 @@ const BRASS_DARK = [0.26, 0.18, 0.07];
 const BRASS = [0.62, 0.47, 0.22];
 const BRASS_SHEEN = [0.98, 0.82, 0.5];
 
+/** Where the panels hang, each one's offset from its resting height (px), and how visible they are. */
+export interface PanelPose {
+	layout: PanelLayout;
+	offsets: readonly number[];
+	opacity: number;
+}
+
 /**
- * Draw the cord and bulb (faded by `opacity`), plus the work lights' glow
- * (`daylight`, 0..1). Unlike the wall, these sit on top of the light map.
+ * Draw the cord and bulb (faded by `opacity`), plus the work-light panels
+ * and their glow (`daylight`, 0..1). Unlike the wall, these sit on top of
+ * the light map.
  */
 export function drawFixture(
 	ctx: CanvasRenderingContext2D,
@@ -189,6 +245,7 @@ export function drawFixture(
 	light: LightState,
 	model: LightModel,
 	dpr: number,
+	panels: PanelPose,
 	daylight = 0,
 	opacity = 1
 ) {
@@ -197,13 +254,109 @@ export function drawFixture(
 	ctx.globalCompositeOperation = 'source-over';
 	ctx.clearRect(0, 0, L.width, L.height);
 
-	drawOverheadGlow(ctx, L.width, L.height, daylight);
+	drawOverheadGlow(ctx, panels.layout, L.height, daylight);
+	if (panels.opacity > 0) drawPanels(ctx, panels, light, model, daylight);
 	if (opacity <= 0) return;
 	ctx.globalAlpha = opacity;
 
 	drawCord(ctx, pendant, light, model);
 	drawHalo(ctx, light, L.bulbRadius);
 	drawBulb(ctx, pendant, light, model, dpr);
+	ctx.globalAlpha = 1;
+}
+
+const CABLE = [0.55, 0.57, 0.6];
+const HOUSING = [0.86, 0.87, 0.89];
+const HOUSING_SHADE = [0.5, 0.52, 0.56];
+const DIFFUSER = [0.7, 0.72, 0.76];
+/** The diffuser's glow when lit: a slightly cool white, like the light it gives. */
+const DIFFUSER_LIT = [0.96, 0.98, 1];
+const BLOOM = [0.82, 0.9, 1];
+
+/**
+ * Slim aluminium LED panels on pairs of steel cables, seen edge-on from
+ * slightly below: housing on top, the diffuser along the underside. Lit by
+ * the room (and the bulb) until they switch on, then glowing.
+ */
+function drawPanels(
+	ctx: CanvasRenderingContext2D,
+	pose: PanelPose,
+	light: LightState,
+	model: LightModel,
+	on: number
+) {
+	const P = pose.layout;
+	const W = P.width;
+	const T = P.thickness;
+	const shell = T * 0.66;
+	const lens = T - shell;
+	ctx.globalAlpha = pose.opacity;
+
+	P.xs.forEach((cx, i) => {
+		const top = P.top + pose.offsets[i];
+		if (top + T < 0) return;
+		const left = cx - W / 2;
+		const v = wallLight(light, model, cx, top);
+
+		// Soft bloom from the lit diffuser, drawn first so the housing sits in
+		// front of it. Like the wall pools it's a cone: the diffuser faces
+		// down, so the glow spills below and barely rises above.
+		if (on > 0.002) {
+			const r = T * 6;
+			const spread = r * 0.75;
+			ctx.save();
+			ctx.translate(cx, top + shell + lens / 2);
+			ctx.scale((W / 2 + r) / spread, 1);
+			const bloom = ctx.createRadialGradient(0, 0, 0, 0, r * 0.7, spread);
+			const [br, bg, bb] = BLOOM;
+			bloom.addColorStop(0, rgba(br, bg, bb, 0.5 * on));
+			bloom.addColorStop(0.2, rgba(br, bg, bb, 0.22 * on));
+			bloom.addColorStop(0.5, rgba(br, bg, bb, 0.06 * on));
+			bloom.addColorStop(1, rgba(br, bg, bb, 0));
+			ctx.globalCompositeOperation = 'lighter';
+			ctx.fillStyle = bloom;
+			ctx.fillRect(-spread, r * 0.7 - spread, spread * 2, spread * 2);
+			ctx.restore();
+			ctx.globalCompositeOperation = 'source-over';
+		}
+
+		// Suspension cables, running up out of sight.
+		ctx.lineWidth = 1;
+		ctx.lineCap = 'butt';
+		ctx.strokeStyle = shade(CABLE, light, v);
+		ctx.beginPath();
+		for (const side of [-1, 1]) {
+			const x = Math.round(cx + side * W * 0.34) + 0.5;
+			ctx.moveTo(x, 0);
+			ctx.lineTo(x, top + 1);
+		}
+		ctx.stroke();
+
+		// Housing: a bright edge where the top catches the light, shading down to the lip.
+		const body = ctx.createLinearGradient(0, top, 0, top + shell);
+		body.addColorStop(0, shade(HOUSING, light, v));
+		body.addColorStop(0.3, shade(HOUSING, light, v * 0.8, 1));
+		body.addColorStop(1, shade(HOUSING_SHADE, light, v * 0.6));
+		ctx.fillStyle = body;
+		ctx.beginPath();
+		ctx.roundRect(left, top, W, shell, [T * 0.3, T * 0.3, 0, 0]);
+		ctx.fill();
+
+		// Diffuser: pale plastic when off, glowing when on.
+		const a = light.ambient;
+		const [cr, cg, cb] = light.color;
+		const off = [
+			DIFFUSER[0] * (a * 0.9 + v * cr),
+			DIFFUSER[1] * (a + v * cg),
+			DIFFUSER[2] * (a * 1.3 + v * cb)
+		];
+		const mix = (k: number) => off[k] + (DIFFUSER_LIT[k] - off[k]) * on;
+		ctx.fillStyle = rgba(mix(0), mix(1), mix(2));
+		ctx.beginPath();
+		ctx.roundRect(left + 0.5, top + shell, W - 1, lens, [0, 0, lens / 2, lens / 2]);
+		ctx.fill();
+	});
+
 	ctx.globalAlpha = 1;
 }
 
@@ -482,6 +635,10 @@ function rgba(r: number, g: number, b: number, a = 1) {
 
 function to255(v: number) {
 	return Math.round(Math.min(Math.max(v, 0), 1) * 255);
+}
+
+function clamp(v: number, min: number, max: number) {
+	return Math.min(Math.max(v, min), max);
 }
 
 function smoothstep(a: number, b: number, v: number) {

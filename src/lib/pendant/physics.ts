@@ -102,6 +102,8 @@ export class Pendant {
 
 	private detached = false;
 	private retractTime = 0;
+	/** Latched once the bulb and cord have left the screen, so resizing can't bring them back. */
+	private left = false;
 
 	constructor(layout: PendantLayout, angle = 0) {
 		const n = this.count;
@@ -151,7 +153,8 @@ export class Pendant {
 		this.applyScale();
 		// Small length changes (e.g. a mobile URL bar) settle naturally as the
 		// constraints re-solve; big ones would fling the bulb, so start afresh.
-		if (Math.abs(next.cordLength / prev.cordLength - 1) > 0.2) this.reset(0);
+		// Not once it's torn off, though: that would hang it back up.
+		if (!this.detached && Math.abs(next.cordLength / prev.cordLength - 1) > 0.2) this.reset(0);
 	}
 
 	movePointer(x: number, y: number) {
@@ -226,14 +229,15 @@ export class Pendant {
 		this.px[this.glass] += side * 0.4;
 	}
 
-	/** True once both the bulb and the cord have left the screen. */
+	/** True once both the bulb and the cord have left the screen; stays true from then on. */
 	get gone() {
+		if (this.left) return true;
 		if (!this.detached) return false;
 		const { height, bulbRadius } = this.layout;
 		const bulbTop = Math.min(this.y[this.socket], this.y[this.glass] - bulbRadius) - 4;
 		if (bulbTop < height) return false;
 		for (let i = 0; i < this.socket; i++) if (this.y[i] > -8) return false;
-		return true;
+		return (this.left = true);
 	}
 
 	/** Fastest particle speed, px/s. */

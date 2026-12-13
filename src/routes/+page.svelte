@@ -69,7 +69,7 @@
 		</div>
 	</div>
 
-	<PendantLight bind:this={pendant} target={brand} {casters} />
+	<PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} />
 
 	<div class="grain" aria-hidden="true"></div>
 </main>
