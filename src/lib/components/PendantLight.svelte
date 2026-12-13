@@ -3,6 +3,7 @@
 	import grabCursorImage from '$lib/assets/cursor-grab.svg';
 	import hoverCursorImage from '$lib/assets/cursor-hover.svg';
 	import { Filament } from '$lib/pendant/filament';
+	import { OverheadLights } from '$lib/pendant/overhead';
 	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
 	import {
 		BULB,
@@ -22,6 +23,18 @@
 	}
 
 	let { target }: Props = $props();
+
+	let start: (() => void) | undefined;
+
+	/**
+	 * Yank the cord into the ceiling, tearing the bulb off to fall, while
+	 * overhead work lights strike and light the page evenly. Their brightness
+	 * (0..1) is published as `--daylight` on the root element; once they're
+	 * steady, everything stops.
+	 */
+	export function lightsOn() {
+		start?.();
+	}
 
 	let lightCanvas: HTMLCanvasElement;
 	let fixtureCanvas: HTMLCanvasElement;
@@ -44,6 +57,7 @@
 
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const filament = new Filament({ gentle: reducedMotion });
+		const overhead = new OverheadLights({ gentle: reducedMotion });
 		const model: LightModel = { distance: 600, exposure: 4.5 };
 		const light: LightState = {
 			x: 0,
@@ -65,6 +79,7 @@
 
 		let dirty = true;
 		let drawnLuminance = -1;
+		let drawnDaylight = -1;
 
 		function layoutFor(w: number, h: number): PendantLayout {
 			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
@@ -115,10 +130,14 @@
 
 		function render() {
 			const luminance = filament.luminance;
+			const daylight = overhead.level;
 			const moving = pendant.isGrabbing || pendant.speed > 0.2;
-			if (!dirty && !moving && Math.abs(luminance - drawnLuminance) < 1e-4) return;
+			const changed =
+				Math.abs(luminance - drawnLuminance) > 1e-4 || Math.abs(daylight - drawnDaylight) > 1e-3;
+			if (!dirty && !moving && !changed) return;
 			dirty = false;
 			drawnLuminance = luminance;
+			drawnDaylight = daylight;
 
 			light.x = pendant.x[pendant.glass];
 			light.y = pendant.y[pendant.glass];
@@ -126,9 +145,16 @@
 			light.temperature = filament.temperature;
 			light.ambient = 0.045 + 0.03 * luminance;
 
-			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model);
-			drawFixture(fixtureCtx!, pendant, light, model, dpr);
+			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, daylight);
 			castShadow();
+
+			// The fixture is drawn over the light map, so light it by hand.
+			light.ambient += daylight * 0.95;
+			// Without the fall (reduced motion), the bulb simply fades into the lit room.
+			const opacity = reducedMotion ? 1 - daylight : 1;
+			drawFixture(fixtureCtx!, pendant, light, model, dpr, daylight, opacity);
+
+			root.style.setProperty('--daylight', daylight.toFixed(3));
 		}
 
 		/** The target is a sign standing slightly off the wall, so the bulb throws its shadow. */
@@ -170,11 +196,23 @@
 
 			pendant.update(dt);
 			filament.update(dt);
+			overhead.update(dt);
 			const knock = pendant.takeImpact();
 			if (knock > JOLT_THRESHOLD) filament.jolt((knock - JOLT_THRESHOLD) / 6);
 
 			render();
+
+			// Lights on and the fixture gone: from here it's a static page.
+			if (overhead.settled && (pendant.gone || reducedMotion)) cancelAnimationFrame(raf);
 		}
+
+		start = () => {
+			if (overhead.switchedOn) return;
+			if (!reducedMotion) pendant.detach();
+			filament.cut();
+			overhead.switchOn();
+			setCursor('');
+		};
 
 		// Tracked separately because browsers normalise url() values when stored.
 		let cursorNow = '';
@@ -187,6 +225,7 @@
 		// The pointer only touches the bulb while it's held: hovering does nothing
 		// but show the grab cursor.
 		function onPointerMove(e: PointerEvent) {
+			if (overhead.switchedOn) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(e.clientX, e.clientY);
 			} else if (e.pointerType === 'mouse') {
@@ -195,7 +234,7 @@
 		}
 
 		function onPointerDown(e: PointerEvent) {
-			if (e.pointerType === 'mouse' && e.button !== 0) return;
+			if (overhead.switchedOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
 			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;
@@ -239,7 +278,9 @@
 			window.removeEventListener('pointercancel', onPointerGone);
 			window.removeEventListener('blur', onPointerGone);
 			root.removeEventListener('pointerleave', onPointerGone);
+			root.style.removeProperty('--daylight');
 			setCursor('');
+			start = undefined;
 		};
 	});
 
@@ -252,6 +293,10 @@
 <canvas class="fixture" bind:this={fixtureCanvas} aria-hidden="true"></canvas>
 
 <style>
+	.fixture {
+		z-index: 2;
+	}
+
 	canvas {
 		position: absolute;
 		inset: 0;
@@ -260,7 +305,9 @@
 		pointer-events: none;
 	}
 
+	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */
 	.light-map {
+		z-index: 1;
 		mix-blend-mode: multiply;
 		/* Lights off until the script takes over, so the page never flashes lit. */
 		background: rgb(10 11 15);

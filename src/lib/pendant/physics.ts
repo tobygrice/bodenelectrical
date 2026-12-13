@@ -59,6 +59,14 @@ const POINTER_SOLID_SPEED = 1;
 const POINTER_RESTITUTION = 0.45;
 const WALL_RESTITUTION = 0.4;
 
+/** When the cord is yanked into the ceiling: its acceleration (m/s²) and top speed (m/s). */
+const RETRACT_ACCEL = 80;
+const RETRACT_SPEED = 9;
+/** The yank kicks the bulb as it tears free, in m/s: a hop for each end, plus a sideways jolt. */
+const TEAR_HOP_SOCKET = 1.6;
+const TEAR_HOP_GLASS = 0.9;
+const TEAR_SIDEWAYS = 0.5;
+
 export class Pendant {
 	readonly count = SEGMENTS + 2;
 	/** Index of the last cord particle, which is the top of the socket. */
@@ -91,6 +99,9 @@ export class Pendant {
 
 	/** Hardest knock (m/s) since the last `takeImpact()`. */
 	private impact = 0;
+
+	private detached = false;
+	private retractTime = 0;
 
 	constructor(layout: PendantLayout, angle = 0) {
 		const n = this.count;
@@ -160,6 +171,7 @@ export class Pendant {
 
 	/** Whether a point is over the bulb or socket. */
 	hitTest(x: number, y: number, slop = 6) {
+		if (this.detached) return false;
 		const { bulbRadius, socketRadius } = this.layout;
 		const g = this.glass;
 		const s = this.socket;
@@ -184,6 +196,44 @@ export class Pendant {
 		// Don't sweep the (now free) bulb with the pointer's last movement.
 		this.lastPointerX = this.pointerX;
 		this.lastPointerY = this.pointerY;
+	}
+
+	get isDetached() {
+		return this.detached;
+	}
+
+	/** Index of the last particle still part of the cord. */
+	get cordEnd() {
+		return this.detached ? this.socket - 1 : this.socket;
+	}
+
+	/**
+	 * Yank the cord up into the ceiling, tearing the bulb off its end. The bulb
+	 * then falls freely and nothing responds to the pointer any more.
+	 */
+	detach() {
+		if (this.detached) return;
+		this.detached = true;
+		this.grabbing = false;
+		this.hasPointer = false;
+
+		// Verlet velocity is (x - px), so shifting px adds velocity.
+		const kick = this.pxPerMetre * STEP;
+		const side = (Math.random() * 2 - 1) * TEAR_SIDEWAYS * kick;
+		this.py[this.socket] += TEAR_HOP_SOCKET * kick;
+		this.py[this.glass] += TEAR_HOP_GLASS * kick;
+		this.px[this.socket] -= side;
+		this.px[this.glass] += side * 0.4;
+	}
+
+	/** True once both the bulb and the cord have left the screen. */
+	get gone() {
+		if (!this.detached) return false;
+		const { height, bulbRadius } = this.layout;
+		const bulbTop = Math.min(this.y[this.socket], this.y[this.glass] - bulbRadius) - 4;
+		if (bulbTop < height) return false;
+		for (let i = 0; i < this.socket; i++) if (this.y[i] > -8) return false;
+		return true;
 	}
 
 	/** Fastest particle speed, px/s. */
@@ -230,6 +280,51 @@ export class Pendant {
 	}
 
 	private step(qx0: number, qy0: number, qx1: number, qy1: number) {
+		if (this.detached) {
+			this.stepDetached();
+			return;
+		}
+
+		this.integrate();
+
+		if (this.grabbing) this.pullToward(qx1 + this.grabDX, qy1 + this.grabDY);
+		else if (this.hasPointer) this.sweepPointer(qx0, qy0, qx1, qy1);
+
+		const seg = this.segLength;
+		const { bulbOffset } = this.layout;
+		for (let it = 0; it < ITERATIONS; it++) {
+			for (let i = 0; i < SEGMENTS; i++) this.distance(i, i + 1, seg, 1);
+			this.distance(this.socket, this.glass, bulbOffset, 1);
+			for (let i = 1; i < SEGMENTS; i++) this.distance(i - 1, i + 1, 2 * seg, BEND_STIFFNESS);
+			this.distance(this.socket - 1, this.glass, seg + bulbOffset, ALIGN_STIFFNESS);
+		}
+
+		this.tether();
+		this.bounds();
+	}
+
+	/** The cord whips up after its anchor; the bulb tumbles down on its own. */
+	private stepDetached() {
+		const { x, y, px, py } = this;
+		this.retractTime += STEP;
+		const rise = Math.min(RETRACT_SPEED, RETRACT_ACCEL * this.retractTime) * this.pxPerMetre * STEP;
+		px[0] = x[0];
+		py[0] = y[0];
+		y[0] -= rise;
+
+		this.integrate();
+
+		const seg = this.segLength;
+		const end = this.socket - 1;
+		for (let it = 0; it < ITERATIONS; it++) {
+			for (let i = 0; i < end; i++) this.distance(i, i + 1, seg, 1);
+			for (let i = 1; i < end; i++) this.distance(i - 1, i + 1, 2 * seg, BEND_STIFFNESS);
+			this.distance(this.socket, this.glass, this.layout.bulbOffset, 1);
+		}
+	}
+
+	/** Verlet step with air drag and gravity for every free particle. */
+	private integrate() {
 		const { x, y, px, py, drag, count: n } = this;
 		const dt = STEP;
 		const fall = this.gravity * dt * dt;
@@ -249,21 +344,6 @@ export class Pendant {
 			x[i] += vx;
 			y[i] += vy + fall;
 		}
-
-		if (this.grabbing) this.pullToward(qx1 + this.grabDX, qy1 + this.grabDY);
-		else if (this.hasPointer) this.sweepPointer(qx0, qy0, qx1, qy1);
-
-		const seg = this.segLength;
-		const { bulbOffset } = this.layout;
-		for (let it = 0; it < ITERATIONS; it++) {
-			for (let i = 0; i < SEGMENTS; i++) this.distance(i, i + 1, seg, 1);
-			this.distance(this.socket, this.glass, bulbOffset, 1);
-			for (let i = 1; i < SEGMENTS; i++) this.distance(i - 1, i + 1, 2 * seg, BEND_STIFFNESS);
-			this.distance(this.socket - 1, this.glass, seg + bulbOffset, ALIGN_STIFFNESS);
-		}
-
-		this.tether();
-		this.bounds();
 	}
 
 	private distance(i: number, j: number, rest: number, stiffness: number) {

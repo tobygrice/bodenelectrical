@@ -3,6 +3,14 @@
 	import PendantLight from '$lib/components/PendantLight.svelte';
 
 	let brand = $state<HTMLElement>();
+	let pendant = $state<ReturnType<typeof PendantLight>>();
+	let working = $state(false);
+
+	function getToWork() {
+		if (working) return;
+		working = true;
+		pendant?.lightsOn();
+	}
 </script>
 
 <svelte:head>
@@ -14,8 +22,19 @@
 </svelte:head>
 
 <main class="room">
-	<h1 class="brand" bind:this={brand}><Logo /></h1>
-	<PendantLight target={brand} />
+	<!-- Everything here is lit through the light map: by the bulb, then the work lights. -->
+	<div class="footer">
+		<h1 class="brand" bind:this={brand}><Logo /></h1>
+		<button class="cta" class:used={working} type="button" onclick={getToWork} inert={working}>
+			Let's get to work
+			<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
+				<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
+			</svg>
+		</button>
+	</div>
+
+	<PendantLight bind:this={pendant} target={brand} />
+
 	<div class="grain" aria-hidden="true"></div>
 </main>
 
@@ -34,10 +53,18 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.brand {
+	.footer {
 		position: absolute;
 		left: var(--edge);
+		right: var(--edge);
 		bottom: var(--edge);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2rem;
+	}
+
+	.brand {
 		margin: 0;
 		width: clamp(15rem, 34vw, 37rem);
 		filter: drop-shadow(
@@ -45,12 +72,76 @@
 		);
 	}
 
-	/* Film grain: a little texture, and it dithers away banding in the dark gradients. */
+	.cta {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.9em;
+		padding: 1.2em 2.1em;
+		border: 2px solid #29a8ef;
+		border-radius: 3px;
+		background: none;
+		color: #fff;
+		font:
+			600 clamp(1rem, 0.75rem + 0.85vw, 1.5rem) / 1 system-ui,
+			sans-serif;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		cursor: pointer;
+		transition:
+			background-color 0.2s,
+			color 0.2s,
+			opacity 0.3s;
+	}
+
+	/* Once clicked it has done its job, so it bows out as the lights come on. */
+	.cta.used {
+		opacity: 0;
+	}
+
+	.cta:hover {
+		background: #29a8ef;
+		color: #00112e;
+	}
+
+	.cta:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 4px;
+	}
+
+	.chevron {
+		width: 0.55em;
+		height: 0.95em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.2s;
+	}
+
+	.cta:hover .chevron {
+		transform: translateX(0.25em);
+	}
+
+	/*
+	 * Film grain: a little texture, and it dithers away banding in the dark
+	 * gradients. It eases back, but doesn't vanish, under the work lights.
+	 */
 	.grain {
 		position: absolute;
 		inset: 0;
+		z-index: 3;
 		pointer-events: none;
-		opacity: 0.05;
+		opacity: calc(0.05 - 0.025 * var(--daylight, 0));
 		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	}
+
+	@media (max-width: 40rem) {
+		.footer {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 1.25rem;
+		}
 	}
 </style>

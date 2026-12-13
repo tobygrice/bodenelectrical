@@ -65,6 +65,14 @@ export class Filament {
 		}
 	}
 
+	/** Power is gone for good; the filament just cools. */
+	cut() {
+		this.queue = [];
+		this.power = 0;
+		this.nextTwitch = Infinity;
+		this.nextBlackout = Infinity;
+	}
+
 	/** The bulb took a knock; maybe flicker. `strength` is 0..1. */
 	jolt(strength: number) {
 		if (this.gentle || this.queue.length || this.power < 1) return;
