@@ -1,4 +1,4 @@
-import type { Pendant, PendantLayout } from './physics';
+import type { Pendant } from './physics';
 
 /**
  * Bulb proportions, in multiples of the glass radius, measured down the bulb's
@@ -99,15 +99,13 @@ export function drawLightMap(
 }
 
 const CORD = [0.075, 0.07, 0.065];
-const METAL = [0.06, 0.06, 0.07];
-const METAL_SHEEN = [0.34, 0.34, 0.37];
 const BAKELITE = [0.035, 0.035, 0.04];
 const BAKELITE_SHEEN = [0.24, 0.24, 0.26];
 const BRASS_DARK = [0.26, 0.18, 0.07];
 const BRASS = [0.62, 0.47, 0.22];
 const BRASS_SHEEN = [0.98, 0.82, 0.5];
 
-/** Draw the ceiling rose, cord and bulb. Unlike the wall, these sit on top of the light map. */
+/** Draw the cord and bulb. Unlike the wall, these sit on top of the light map. */
 export function drawFixture(
 	ctx: CanvasRenderingContext2D,
 	pendant: Pendant,
@@ -121,7 +119,6 @@ export function drawFixture(
 	ctx.clearRect(0, 0, L.width, L.height);
 
 	drawCord(ctx, pendant, light, model);
-	drawCanopy(ctx, L, light, model);
 	drawHalo(ctx, light, L.bulbRadius);
 	drawBulb(ctx, pendant, light, model, dpr);
 }
@@ -157,39 +154,6 @@ function drawCord(ctx: CanvasRenderingContext2D, p: Pendant, light: LightState, 
 	ctx.stroke();
 	ctx.lineWidth = width * 0.35;
 	ctx.strokeStyle = sheen;
-	ctx.stroke();
-}
-
-function drawCanopy(
-	ctx: CanvasRenderingContext2D,
-	L: PendantLayout,
-	light: LightState,
-	model: LightModel
-) {
-	const { anchorX: ax, anchorY: ay, bulbRadius: r } = L;
-	const w = r * 1.55;
-	const h = r * 0.5;
-	const v = wallLight(light, model, ax, ay + h);
-
-	ctx.fillStyle = shade(METAL, light, v);
-	ctx.fillRect(ax - r * 0.13, ay + h - 1, r * 0.26, r * 0.32);
-
-	const g = ctx.createLinearGradient(ax - w, 0, ax + w, 0);
-	g.addColorStop(0, shade(METAL, light, v));
-	g.addColorStop(0.32, shade(METAL_SHEEN, light, v));
-	g.addColorStop(0.55, shade(METAL, light, v));
-	g.addColorStop(1, shade(METAL, light, v * 0.6));
-	ctx.fillStyle = g;
-	ctx.beginPath();
-	ctx.ellipse(ax, ay, w, h, 0, 0, Math.PI);
-	ctx.fill();
-
-	// The underside catches light from the bulb below.
-	const [cr, cg, cb] = light.color;
-	ctx.strokeStyle = rgba(cr, cg, cb, 0.3 * v);
-	ctx.lineWidth = 1;
-	ctx.beginPath();
-	ctx.ellipse(ax, ay, w - 0.5, h - 0.5, 0, Math.PI * 0.2, Math.PI * 0.8);
 	ctx.stroke();
 }
 

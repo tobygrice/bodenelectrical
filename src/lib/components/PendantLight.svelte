@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import grabCursorImage from '$lib/assets/cursor-grab.svg';
+	import hoverCursorImage from '$lib/assets/cursor-hover.svg';
 	import { Filament } from '$lib/pendant/filament';
 	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
 	import {
@@ -26,6 +28,10 @@
 
 	/** The light map is a smooth gradient, so it can be rendered at reduced resolution. */
 	const LIGHT_SCALE = 0.5;
+	/** Lightning-bolt pointer shown over the bulb, hotspot at its sharp point; the system hand is the fallback. */
+	const HOVER_CURSOR = `url("${hoverCursorImage}") 10 3, grab`;
+	/** The same bolt, smaller, while the bulb is held. */
+	const GRAB_CURSOR = `url("${grabCursorImage}") 10 3, grabbing`;
 	/** Knocks harder than this (m/s) make the filament flicker. */
 	const JOLT_THRESHOLD = 2.5;
 	/** How far the target sign stands off the wall, as a fraction of the bulb radius. */
@@ -170,34 +176,40 @@
 			render();
 		}
 
+		// Tracked separately because browsers normalise url() values when stored.
+		let cursorNow = '';
 		function setCursor(cursor: string) {
-			if (document.body.style.cursor !== cursor) document.body.style.cursor = cursor;
+			if (cursor === cursorNow) return;
+			cursorNow = cursor;
+			document.body.style.cursor = cursor;
 		}
 
+		// The pointer only touches the bulb while it's held: hovering does nothing
+		// but show the grab cursor.
 		function onPointerMove(e: PointerEvent) {
-			pendant.movePointer(e.clientX, e.clientY);
-			if (pendant.isGrabbing || e.pointerType !== 'mouse') return;
-			setCursor(pendant.hitTest(e.clientX, e.clientY) ? 'grab' : '');
+			if (pendant.isGrabbing) {
+				pendant.movePointer(e.clientX, e.clientY);
+			} else if (e.pointerType === 'mouse') {
+				setCursor(pendant.hitTest(e.clientX, e.clientY) ? HOVER_CURSOR : '');
+			}
 		}
 
 		function onPointerDown(e: PointerEvent) {
 			if (e.pointerType === 'mouse' && e.button !== 0) return;
-			pendant.movePointer(e.clientX, e.clientY);
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
 			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;
 			e.preventDefault();
 			pendant.startGrab(e.clientX, e.clientY);
-			setCursor('grabbing');
+			setCursor(GRAB_CURSOR);
 		}
 
 		function onPointerUp(e: PointerEvent) {
 			if (pendant.isGrabbing) pendant.endGrab();
+			// Let go of the bulb entirely, so the pointer stops affecting it.
+			pendant.clearPointer();
 			if (e.pointerType === 'mouse') {
-				setCursor(pendant.hitTest(e.clientX, e.clientY) ? 'grab' : '');
-			} else {
-				// A lifted finger is no longer in the scene.
-				pendant.clearPointer();
+				setCursor(pendant.hitTest(e.clientX, e.clientY) ? HOVER_CURSOR : '');
 			}
 		}
 
