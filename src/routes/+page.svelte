@@ -35,39 +35,43 @@
 
 <main class="room">
 	<!-- Everything here is lit through the light map: by the bulb, then the work lights. -->
-	<Shelf bind:element={shelf} />
-
-	<div class="footer">
-		<div class="brand-wrap">
-			<h1 class="brand" bind:this={brand}><Logo /></h1>
-			<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
-			<div class="brand-boost" aria-hidden="true"><Logo /></div>
+	<div class="layout">
+		<div class="menu">
+			<Shelf bind:element={shelf} />
 		</div>
-		<!--
-			One button, two faces: once the lights are on, its text rolls over to the
-			phone number. Both faces share the frame, so it never changes size.
-		-->
-		<div class="cta" class:working>
-			<button class="face start" type="button" onclick={getToWork} inert={working}>
-				Let's get to work
-				<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
-					<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
-				</svg>
-			</button>
-			<a
-				class="face call"
-				href="tel:+61882691886"
-				aria-label="Call Boden Electrical on 08 8269 1886"
-				inert={!working}
-				bind:this={callButton}
-			>
-				<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
-					<path
-						d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
-					/>
-				</svg>
-				08 8269 1886
-			</a>
+
+		<div class="footer">
+			<div class="brand-wrap">
+				<h1 class="brand" bind:this={brand}><Logo /></h1>
+				<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
+				<div class="brand-boost" aria-hidden="true"><Logo /></div>
+			</div>
+			<!--
+				One button, two faces: once the lights are on, its text rolls over to the
+				phone number. Both faces share the frame, so it never changes size.
+			-->
+			<div class="cta" class:working>
+				<button class="face start" type="button" onclick={getToWork} inert={working}>
+					Let's get to work
+					<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
+						<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
+					</svg>
+				</button>
+				<a
+					class="face call"
+					href="tel:+61882691886"
+					aria-label="Call Boden Electrical on 08 8269 1886"
+					inert={!working}
+					bind:this={callButton}
+				>
+					<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
+						<path
+							d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
+						/>
+					</svg>
+					08 8269 1886
+				</a>
+			</div>
 		</div>
 	</div>
 
@@ -91,20 +95,32 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.footer {
+	/* Everything on the wall, inset from the edges: the menu up top, the logo and button along the bottom. */
+	.layout {
 		position: absolute;
-		left: var(--edge);
-		right: var(--edge);
-		bottom: var(--edge);
+		inset: var(--edge);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+	}
+
+	/* The shelf hangs in the top right, clear of the cord down the middle. */
+	.menu {
+		align-self: flex-end;
+		width: clamp(16rem, 28vw, 30rem);
+		margin-top: calc(clamp(4.5rem, 12vh, 8rem) - var(--edge));
+	}
+
+	.footer {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 2rem;
+		gap: clamp(1.25rem, 3vw, 2rem);
 	}
 
 	.brand {
 		margin: 0;
-		width: clamp(16.5rem, 38vw, 41rem);
+		width: clamp(12rem, 38vw, 41rem);
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
 		);
@@ -126,9 +142,10 @@
 
 	/* The frame. Its faces stack in one grid cell, so it's sized to fit the larger. */
 	.cta {
+		box-sizing: border-box;
 		/*
-		 * Start the swap as the work lights first strike, so the number lands
-		 * just as they settle (see overhead.ts).
+		 * Start the swap soon after the click: the text rolls over as the work
+		 * lights come in, and the number lands as they strike (see PendantLight.svelte).
 		 */
 		--swap-at: 0.4s;
 		flex: none;
@@ -251,11 +268,35 @@
 		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	}
 
-	@media (max-width: 40rem) {
+	/*
+	 * Phones held upright: there's no room beside the cord, so everything
+	 * gathers in one centred column at the bottom, with the menu above the
+	 * logo, where thumbs can reach it. The bulb hangs above (see the cord
+	 * length in PendantLight.svelte).
+	 */
+	@media (max-width: 40rem) and (orientation: portrait) {
+		.layout {
+			justify-content: flex-end;
+			gap: clamp(1.75rem, 5vh, 3rem);
+		}
+
+		.menu {
+			align-self: center;
+			width: min(100%, 26rem);
+			margin-top: 0;
+		}
+
 		.footer {
 			flex-direction: column;
-			align-items: flex-start;
 			gap: 1.25rem;
+		}
+
+		.brand {
+			width: min(100%, 19rem);
+		}
+
+		.cta {
+			width: min(100%, 26rem);
 		}
 	}
 

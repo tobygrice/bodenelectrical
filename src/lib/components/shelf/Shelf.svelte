@@ -1,6 +1,7 @@
 <!--
 	The site menu: a little wooden shelf hung from the ceiling on two rods,
-	with each page standing on it as a physical object.
+	with each page standing on it as a physical object. It fills the width
+	it's given, and everything on it scales with that.
 -->
 <script lang="ts">
 	import Photo from './Photo.svelte';
@@ -46,11 +47,11 @@
 
 <style>
 	.shelf {
-		--plank: clamp(0.6rem, 0.8vw, 0.85rem);
-		position: absolute;
-		top: clamp(4.5rem, 12vh, 8rem);
-		right: var(--edge, 2rem);
-		width: clamp(17rem, 28vw, 30rem);
+		/* Sizes below are in cqi: hundredths of the shelf's own width. */
+		container-type: inline-size;
+		--plank: clamp(0.6rem, 2.8cqi, 0.85rem);
+		--label-size: clamp(0.6rem, 3.2cqi, 0.8rem);
+		--label-gap: 0.6rem;
 		/* It stands off the wall, so it casts a shadow like the logo does. */
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
@@ -92,7 +93,6 @@
 		transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1.5);
 	}
 
-	a:hover .object,
 	a:focus-visible .object {
 		transform: translateY(-5px);
 	}
@@ -100,14 +100,14 @@
 	/* Hand-lettered along the shelf's edge, under each object. */
 	.label {
 		position: absolute;
-		top: calc(100% + var(--plank) + 0.6rem);
+		top: calc(100% + var(--plank) + var(--label-gap));
 		left: 50%;
 		/* Balances the letter-spacing trailing the last letter. */
 		padding-left: 0.2em;
 		transform: translateX(-50%);
 		white-space: nowrap;
 		font:
-			600 clamp(0.6rem, 0.5rem + 0.25vw, 0.8rem) / 1.25 system-ui,
+			600 var(--label-size) / 1.25 system-ui,
 			sans-serif;
 		letter-spacing: 0.2em;
 		text-align: center;
@@ -115,14 +115,26 @@
 		transition: color 0.2s;
 	}
 
-	a:hover .label,
 	a:focus-visible .label {
 		color: #29a8ef;
+	}
+
+	/* Only where hovering is real: on touch screens a tap would leave it stuck on. */
+	@media (hover: hover) {
+		a:hover .object {
+			transform: translateY(-5px);
+		}
+
+		a:hover .label {
+			color: #29a8ef;
+		}
 	}
 
 	.plank {
 		position: relative;
 		height: var(--plank);
+		/* Room for the labels underneath, so whatever's below keeps clear of them. */
+		margin-bottom: calc(var(--label-gap) + 1.25 * var(--label-size));
 		border-radius: 1px;
 		background:
 			linear-gradient(#c08f60, #a0703f 30%, #6e4527 32%, #4a2d17),
@@ -148,20 +160,6 @@
 		height: 4px;
 		border-radius: 1px;
 		background: linear-gradient(#a6abb1, #54585d);
-	}
-
-	/* Narrow screens: keep clear of the cord down the middle; one word per line. */
-	@media (max-width: 40rem) {
-		.shelf {
-			width: calc(50% - var(--edge, 1.25rem) - 1.5rem);
-		}
-
-		.label {
-			width: min-content;
-			white-space: normal;
-			letter-spacing: 0.12em;
-			padding-left: 0.12em;
-		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

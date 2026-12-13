@@ -103,7 +103,7 @@ const OVERHEAD_POOL = 0.17;
 const POOL_COLOR = [0.72, 0.84, 1] as const;
 
 /**
- * The work lights (two suspended panels near the top). They shine downward,
+ * The work lights (suspended panels near the top). They shine downward,
  * so the wall above them only gets light bounced back off the room; below,
  * it's brightest a little way down and falls off towards the floor. Blended
  * in over the bulb's light by `level`. The glow right under each panel is in
@@ -144,24 +144,36 @@ export interface PanelLayout {
 }
 
 /**
- * The work lights: two slim LED panels, hung just below the top of the
- * screen, mirrored about its centre. Given something to hang `over` (its
- * centre and width, px), the right-hand one is centred above it and narrow
- * enough to clear anything hanging at its edges.
+ * The work lights: slim LED panels, hung just below the top of the screen.
+ * Usually two, mirrored about its centre. `over` is the extent (px) of
+ * something hanging from the ceiling on rods 2.5% in from its ends, which
+ * the panels keep clear of. If it's off to the right, the right-hand panel
+ * is centred above it. If it spans the middle (the phone layout), there's
+ * room for just one, centred between its rods.
  */
 export function panelLayout(
 	width: number,
 	height: number,
-	over?: { x: number; width: number }
+	over?: { left: number; right: number }
 ): PanelLayout {
 	let panel = clamp(width * 0.2, 110, 400);
-	let right = width * 0.75;
+	let xs = [width * 0.25, width * 0.75];
 	if (over) {
-		right = over.x;
-		panel = Math.max(40, Math.min(panel, over.width * 0.95 - 24));
+		const inset = (over.right - over.left) * 0.025 + 12;
+		const lo = over.left + inset;
+		const hi = over.right - inset;
+		if (over.left > width / 2) {
+			const centre = (over.left + over.right) / 2;
+			xs = [width - centre, centre];
+			panel = Math.min(panel, hi - lo);
+		} else {
+			xs = [width / 2];
+			panel = Math.min(clamp(width * 0.5, 140, 420), hi - lo);
+		}
+		panel = Math.max(panel, 40);
 	}
 	return {
-		xs: [width - right, right],
+		xs,
 		width: panel,
 		thickness: clamp(width * 0.0055, 6, 11),
 		top: clamp(height * 0.04, 18, 46)

@@ -28,8 +28,11 @@
 		/** Other things standing off the wall that should cast shadows the same way. */
 		casters?: HTMLElement[];
 		/**
-		 * The right-hand work light hangs centred over this, narrow enough to
-		 * clear anything hanging at its edges; its twin is mirrored on the left.
+		 * Something hanging from the ceiling on rods at its ends (the shelf). The
+		 * work lights keep clear of the rods: if it's off to the right, one hangs
+		 * centred over it and its twin is mirrored on the left; if it spans the
+		 * middle, a single one hangs centred between its rods. And if it's under
+		 * the bulb, the cord is kept short enough for the bulb to hang clear above it.
 		 */
 		hangOver?: HTMLElement;
 	}
@@ -39,10 +42,10 @@
 	let start: (() => void) | undefined;
 
 	/**
-	 * Drop two panel work lights out of the ceiling; once they've landed, yank
-	 * the cord into the ceiling, tearing the bulb off to fall, as the panels
-	 * strike and light the page evenly. Their brightness (0..1) is published
-	 * as `--daylight` on the root element; once they're steady, everything stops.
+	 * Yank the cord into the ceiling, tearing the bulb off to fall; then drop
+	 * the panel work lights out of the ceiling, and strike them to light the
+	 * page evenly. Their brightness (0..1) is published as `--daylight` on the
+	 * root element; once they're steady, everything stops.
 	 */
 	export function lightsOn() {
 		start?.();
@@ -64,8 +67,8 @@
 	/** The work lights' shadow: how dark it gets, and its softness relative to the sign's depth. */
 	const OVERHEAD_SHADOW_ALPHA = 0.55;
 	const OVERHEAD_SHADOW_SOFTNESS = 0.8;
-	/** Seconds from the panels letting go to the bulb being torn off: long enough to see them land. */
-	const PANEL_LEAD = 0.45;
+	/** Seconds from the bulb being torn off to the panels letting go: the bulb's on its way out by then. */
+	const DROP_DELAY = 0.35;
 
 	onMount(() => {
 		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
@@ -75,14 +78,17 @@
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const filament = new Filament({ gentle: reducedMotion });
 		const overhead = new OverheadLights({ gentle: reducedMotion });
+		// Simulated for the most panels a layout has; a single panel uses the first.
 		const panels = new PanelLights(2, { gentle: reducedMotion });
 		const pose = {
 			layout: panelLayout(window.innerWidth, window.innerHeight),
 			offsets: [0, 0],
 			opacity: 0
 		} satisfies PanelPose;
-		/** Countdown to tearing the bulb off, once the panels are dropping. */
-		let tearIn: number | null = null;
+		/** Whether the lights-on sequence has started. */
+		let begun = false;
+		/** Countdown to dropping the panels, once the bulb's been torn off. */
+		let dropIn: number | null = null;
 		const model: LightModel = { distance: 600, exposure: 4.5 };
 		const light: LightState = {
 			x: 0,
@@ -111,12 +117,20 @@
 
 		function layoutFor(w: number, h: number): PendantLayout {
 			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
+			const bulbOffset = BULB.glassCentre * r;
+			let cordLength = clamp(h * 0.4, 90, 560);
+			// If the shelf is right under the cord (as on phones), hang the bulb clear above it.
+			const below = hangOver?.getBoundingClientRect();
+			if (below && below.left < w / 2 && below.right > w / 2) {
+				const clearance = clamp(h * 0.04, 20, 48);
+				cordLength = Math.max(90, Math.min(cordLength, below.top - clearance - bulbOffset - r));
+			}
 			return {
 				anchorX: w / 2,
 				anchorY: 0,
-				cordLength: clamp(h * 0.4, 90, 560),
+				cordLength,
 				bulbRadius: r,
-				bulbOffset: BULB.glassCentre * r,
+				bulbOffset,
 				socketRadius: BULB.socketHalfWidth * r,
 				width: w,
 				height: h
@@ -147,10 +161,10 @@
 			measuredTarget = target;
 			measuredCasters = casters;
 			measuredHangOver = hangOver;
-			let over: { x: number; width: number } | undefined;
+			let over: { left: number; right: number } | undefined;
 			if (hangOver) {
 				const box = hangOver.getBoundingClientRect();
-				over = { x: box.left + box.width / 2, width: box.width };
+				over = { left: box.left, right: box.right };
 			}
 			pose.layout = panelLayout(width, height, over);
 			shadowed = [target, ...casters].flatMap((el) => {
@@ -260,16 +274,19 @@
 			last = now;
 
 			if ((window.devicePixelRatio || 1) !== rawDpr) resize();
-			if (target !== measuredTarget || casters !== measuredCasters || hangOver !== measuredHangOver) {
+			if (hangOver !== measuredHangOver) {
+				// Moves the bulb's cord and the work lights, not just the shadows.
+				resize();
+			} else if (target !== measuredTarget || casters !== measuredCasters) {
 				measure();
 				dirty = true;
 			}
 
-			if (tearIn !== null) {
-				tearIn -= dt;
-				if (tearIn <= 0) {
-					tearIn = null;
-					tear();
+			if (dropIn !== null) {
+				dropIn -= dt;
+				if (dropIn <= 0) {
+					dropIn = null;
+					dropPanels();
 				}
 			}
 			panels.update(dt);
@@ -288,21 +305,26 @@
 		}
 
 		start = () => {
-			if (panels.dropped) return;
-			// Hands off the bulb: it's about to go.
+			if (begun) return;
+			begun = true;
+			// Hands off the bulb: it's going.
 			if (pendant.isGrabbing) pendant.endGrab();
 			pendant.clearPointer();
 			setCursor('');
-			// Let go from just out of sight above the screen.
-			const P = pose.layout;
-			panels.drop(P.top + P.thickness + 4);
-			tearIn = reducedMotion ? 0 : PANEL_LEAD;
-		};
-
-		/** The new lights are in: out with the old bulb, and switch on. */
-		function tear() {
+			// Out with the old bulb...
 			if (!reducedMotion) pendant.detach();
 			filament.cut();
+			dropIn = reducedMotion ? 0 : DROP_DELAY;
+		};
+
+		/**
+		 * ...and in with the new lights, from just out of sight above the screen.
+		 * They're switched on as they drop, so the first flashes of the strike
+		 * catch them settling on their cables.
+		 */
+		function dropPanels() {
+			const P = pose.layout;
+			panels.drop(P.top + P.thickness + 4);
 			overhead.switchOn();
 		}
 
@@ -329,7 +351,7 @@
 		// The pointer only touches the bulb while it's held: hovering does nothing
 		// but show the grab cursor.
 		function onPointerMove(e: PointerEvent) {
-			if (panels.dropped) return;
+			if (begun) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(e.clientX, e.clientY);
 			} else if (e.pointerType === 'mouse') {
@@ -339,7 +361,7 @@
 
 		function onPointerDown(e: PointerEvent) {
 			swallowClick = false;
-			if (panels.dropped || (e.pointerType === 'mouse' && e.button !== 0)) return;
+			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
 			if (!pendant.hitTest(e.clientX, e.clientY, slop)) return;
@@ -379,6 +401,11 @@
 
 		resize();
 		filament.switchOn();
+		// The web font can nudge the layout as it arrives, so measure again once it has.
+		let destroyed = false;
+		document.fonts?.ready.then(() => {
+			if (!destroyed) resize();
+		});
 
 		return () => {
 			cancelAnimationFrame(raf);
@@ -394,6 +421,7 @@
 			root.style.removeProperty('--daylight');
 			setCursor('');
 			start = undefined;
+			destroyed = true;
 		};
 	});
 
