@@ -21,15 +21,6 @@
 		</linearGradient>
 	</defs>
 
-	<!-- Curly cord, trailing off behind the shelf. -->
-	<path
-		d="M84 60q5-3 7 1t5 1 4 4"
-		fill="none"
-		stroke="#b39853"
-		stroke-width="1.6"
-		stroke-linecap="round"
-	/>
-
 	<rect x="6" y="68" width="88" height="8" rx="3" fill="#a48a4c" />
 	<path d="M12 70 22 36q2-6 9-6h38q7 0 9 6l10 34Z" fill="url(#{id}-body)" />
 	<!-- Age stains. -->

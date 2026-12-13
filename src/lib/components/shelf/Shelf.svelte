@@ -14,19 +14,24 @@
 
 	let { element = $bindable() }: Props = $props();
 
-	/** `width` is each object's share of the shelf (%), which sets its size. */
+	/**
+	 * Each object gets an equal slot, so the labels are evenly spaced; `width`
+	 * is how much of its slot (%) the object fills, which sets its size. The
+	 * outer two are close in width, so the gaps either side of the middle one
+	 * nearly match, while the heights stay similar.
+	 */
 	const items = [
-		{ href: '/about', label: 'About us', object: Photo, width: 21 },
-		{ href: '/our-work', label: 'Our work', object: Toolbox, width: 34 },
-		{ href: '/contact', label: 'Call us', object: Telephone, width: 28 }
+		{ href: '/about', label: 'About us', object: Photo, width: 64 },
+		{ href: '/our-work', label: 'Our work', object: Toolbox, width: 84 },
+		{ href: '/contact', label: 'Call us', object: Telephone, width: 72 }
 	];
 </script>
 
 <nav class="shelf" aria-label="Main" bind:this={element}>
 	<ul class="items">
 		{#each items as item (item.href)}
-			<li style:width="{item.width}%">
-				<a href={item.href}>
+			<li>
+				<a href={item.href} style:width="{item.width}%">
 					<span class="object"><item.object /></span>
 					<span class="label">{item.label}</span>
 				</a>
@@ -45,7 +50,7 @@
 		position: absolute;
 		top: clamp(4.5rem, 12vh, 8rem);
 		right: var(--edge, 2rem);
-		width: clamp(15rem, 24vw, 26rem);
+		width: clamp(17rem, 28vw, 30rem);
 		/* It stands off the wall, so it casts a shadow like the logo does. */
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
@@ -58,14 +63,15 @@
 		z-index: 1;
 		display: flex;
 		align-items: flex-end;
-		justify-content: space-evenly;
 		margin: 0;
 		padding: 0 4%;
 		list-style: none;
 	}
 
 	li {
-		flex: none;
+		flex: 1 1 0;
+		display: flex;
+		justify-content: center;
 	}
 
 	a {
