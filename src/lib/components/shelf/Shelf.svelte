@@ -1,7 +1,8 @@
 <!--
 	The site menu: a little wooden shelf hung from the ceiling on two rods,
 	with each page standing on it as a physical object. It fills the width
-	it's given, and everything on it scales with that.
+	it's given, and everything on it scales with that. Set `--shelf-rods: none`
+	to fix it straight to the wall instead.
 -->
 <script lang="ts">
 	import Photo from './Photo.svelte';
@@ -143,6 +144,7 @@
 
 	/* Steel hanging rods, running up out of the top of the page. */
 	.rod {
+		display: var(--shelf-rods, block);
 		position: absolute;
 		bottom: calc(100% - 1px);
 		width: 3px;

@@ -8,10 +8,10 @@
 
 	let brand = $state<HTMLElement>();
 	let shelf = $state<HTMLElement>();
-	const casters = $derived(shelf ? [shelf] : []);
+	let callSign = $state<HTMLElement>();
+	const casters = $derived([shelf, callSign].filter((el) => el !== undefined));
 	let pendant = $state<ReturnType<typeof PendantLight>>();
 	let working = $state(false);
-	let callButton = $state<HTMLElement>();
 
 	async function getToWork(e: MouseEvent) {
 		if (working) return;
@@ -20,10 +20,22 @@
 		// From the keyboard (no pointer, so no click count), carry focus over to its replacement.
 		if (e.detail === 0) {
 			await tick();
-			callButton?.focus({ preventScroll: true });
+			callSign?.focus({ preventScroll: true });
 		}
 	}
 </script>
+
+{#snippet sign()}
+	<span class="call-label">
+		<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
+			<path
+				d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
+			/>
+		</svg>
+		Call for a free quote
+	</span>
+	<span class="call-number">08 8269 1886</span>
+{/snippet}
 
 <svelte:head>
 	<title>Boden Electrical</title>
@@ -47,30 +59,27 @@
 				<div class="brand-boost" aria-hidden="true"><Logo /></div>
 			</div>
 			<!--
-				One button, two faces: once the lights are on, its text rolls over to the
-				phone number. Both faces share the frame, so it never changes size.
+				The button gets things started. Once the lights are on, it gives way
+				to the phone number, lettered on the wall like the logo.
 			-->
 			<div class="cta" class:working>
-				<button class="face start" type="button" onclick={getToWork} inert={working}>
+				<button class="start" type="button" onclick={getToWork} inert={working}>
 					Let's get to work
 					<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
 						<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
 					</svg>
 				</button>
 				<a
-					class="face call"
+					class="call"
 					href="tel:+61882691886"
 					aria-label="Call Boden Electrical on 08 8269 1886 for a free quote"
 					inert={!working}
-					bind:this={callButton}
+					bind:this={callSign}
 				>
-					<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
-						<path
-							d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
-						/>
-					</svg>
-					<span>08 8269 1886 <span class="aside">for a free quote</span></span>
+					{@render sign()}
 				</a>
+				<!-- Lifts the number a touch under the work lights, like the logo. -->
+				<div class="call call-boost" aria-hidden="true">{@render sign()}</div>
 			</div>
 		</div>
 	</div>
@@ -140,63 +149,58 @@
 		opacity: calc(0.35 * var(--daylight, 0));
 	}
 
-	/* The frame. Its faces stack in one grid cell, so it's sized to fit the larger. */
+	/* The button and the phone number share one spot, stacked in a single grid cell. */
 	.cta {
-		box-sizing: border-box;
 		/*
-		 * Start the swap soon after the click: the text rolls over as the work
-		 * lights come in, and the number lands as they strike (see PendantLight.svelte).
+		 * Start the swap soon after the click: the button bows out as the work
+		 * lights come in, and the number arrives as they strike (see PendantLight.svelte).
 		 */
 		--swap-at: 0.4s;
-		/* Gives way on cramped screens, where the call face's aside wraps under the number. */
-		flex: 0 1 auto;
-		min-width: 0;
+		flex: none;
 		display: grid;
-		overflow: hidden;
+		justify-items: end;
+		align-items: center;
+		font-family: 'Saira Variable', system-ui, sans-serif;
+		font-stretch: 125%;
+	}
+
+	.cta > * {
+		grid-area: 1 / 1;
+	}
+
+	.start {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.9em;
+		margin: 0;
+		padding: 1.15em 2em;
 		border: 2px solid #29a8ef;
 		border-radius: 0.6em;
+		background: none;
 		color: #fff;
-		font:
-			600 clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem) / 1 'Saira Variable',
-			system-ui,
-			sans-serif;
-		font-stretch: 125%;
+		font: inherit;
+		font-size: clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem);
+		font-weight: 600;
+		line-height: 1;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
+		cursor: pointer;
 		transition:
 			background-color 0.2s,
 			color 0.2s;
 	}
 
-	.face {
-		grid-area: 1 / 1;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.9em;
-		text-align: center;
-		margin: 0;
-		padding: 1.15em 2em;
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		letter-spacing: inherit;
-		text-transform: inherit;
-		text-decoration: none;
-		cursor: pointer;
-		/* The frame shows focus instead. */
-		outline: none;
-		transition:
-			opacity 0.4s ease-in,
-			transform 0.4s ease-in,
-			visibility 0s 0.4s;
+	.start:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 4px;
 	}
 
-	/* Once the lights are up, the text rolls up and away... */
+	/* Once clicked, it bows out as the lights come on... */
 	.working .start {
 		opacity: 0;
-		transform: translateY(-0.8em);
+		transform: translateY(-0.6em);
 		visibility: hidden;
 		transition:
 			opacity 0.4s var(--swap-at) ease-in,
@@ -204,38 +208,109 @@
 			visibility 0s calc(var(--swap-at) + 0.4s);
 	}
 
-	/* ...and the phone number rolls up into its place. */
+	/*
+	 * ...and the phone number takes its place: lettered on the wall like the
+	 * logo, and lit and shadowed like it too.
+	 */
 	.call {
-		opacity: 0;
-		transform: translateY(0.8em);
+		display: grid;
+		justify-items: end;
+		gap: 0.55em;
+		border-radius: 4px;
+		color: #eef1f6;
+		text-decoration: none;
 		visibility: hidden;
+		filter: drop-shadow(
+			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
+		);
 	}
 
+	/* Visible straight away, so it can take focus; its lettering fades in below. */
 	.working .call {
+		visibility: visible;
+	}
+
+	/* A copy over the light map (z 1), screened on to brighten it as the logo's is: see .brand-boost. */
+	.call-boost {
+		position: relative;
+		z-index: 2;
+		pointer-events: none;
+		mix-blend-mode: screen;
+		opacity: calc(0.35 * var(--daylight, 0));
+		filter: none;
+	}
+
+	.call:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 8px;
+	}
+
+	.call-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.7em;
+		/* Balances the letter-spacing trailing the last letter. */
+		margin-inline-end: -0.3em;
+		color: #3d86f5;
+		font-size: clamp(0.7rem, 0.58rem + 0.3vw, 0.95rem);
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+	}
+
+	.call-number {
+		padding-bottom: 0.14em;
+		font-size: clamp(1.5rem, 0.9rem + 1.8vw, 2.75rem);
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: 0.05em;
+		/* An underline that draws in on hover. */
+		background: linear-gradient(#29a8ef, #29a8ef) left bottom / 0 2px no-repeat;
+	}
+
+	/* Rising into place, the label just ahead of the number. */
+	.call-label,
+	.call-number {
+		opacity: 0;
+		transform: translateY(0.6em);
+	}
+
+	.working .call-label,
+	.working .call-number {
 		opacity: 1;
 		transform: none;
-		visibility: visible;
+	}
+
+	.working .call-label {
 		transition:
 			opacity 0.55s calc(var(--swap-at) + 0.3s) ease-out,
-			transform 0.55s calc(var(--swap-at) + 0.3s) cubic-bezier(0.2, 0.7, 0.3, 1),
-			visibility 0s;
+			transform 0.55s calc(var(--swap-at) + 0.3s) cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+
+	.working .call-number {
+		transition:
+			opacity 0.55s calc(var(--swap-at) + 0.42s) ease-out,
+			transform 0.55s calc(var(--swap-at) + 0.42s) cubic-bezier(0.2, 0.7, 0.3, 1),
+			background-size 0.3s,
+			color 0.2s;
 	}
 
 	/* Only where hovering is real: on touch screens a tap would leave it stuck on. */
 	@media (hover: hover) {
-		.cta:hover {
+		.start:hover {
 			background: #29a8ef;
 			color: #00112e;
 		}
 
-		.cta:hover .chevron {
+		.start:hover .chevron {
 			transform: translateX(0.25em);
 		}
-	}
 
-	.cta:has(:focus-visible) {
-		outline: 2px solid #fff;
-		outline-offset: 4px;
+		.call:hover .call-number {
+			color: #fff;
+			background-size: 100% 2px;
+		}
 	}
 
 	.chevron {
@@ -250,8 +325,8 @@
 	}
 
 	.handset {
-		width: 1em;
-		height: 1em;
+		width: 1.25em;
+		height: 1.25em;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
@@ -273,33 +348,63 @@
 
 	/*
 	 * Phones held upright: there's no room beside the cord, so everything
-	 * gathers in one centred column at the bottom, with the menu above the
-	 * logo, where thumbs can reach it. The bulb hangs above (see the cord
-	 * length in PendantLight.svelte).
+	 * lines up in one centred column. The logo goes up top, with the bulb
+	 * hanging just above it (see the cord length in PendantLight.svelte); the
+	 * menu and the button stay at the bottom, where thumbs can reach them.
 	 */
 	@media (max-width: 40rem) and (orientation: portrait) {
 		.layout {
-			justify-content: flex-end;
 			gap: clamp(1.75rem, 5vh, 3rem);
 		}
 
-		.menu {
-			align-self: center;
-			width: min(100%, 26rem);
-			margin-top: 0;
+		/* Its children join the column. */
+		.footer {
+			display: contents;
 		}
 
-		.footer {
-			flex-direction: column;
-			gap: 1.25rem;
+		/* The logo spans most of the column, low enough to leave the bulb room above. */
+		.brand-wrap {
+			order: -1;
+			align-self: center;
+			width: min(100%, 20.5rem);
+			margin-top: calc(clamp(12rem, 30vh, 18rem) - var(--edge));
 		}
 
 		.brand {
-			width: min(100%, 19rem);
+			width: 100%;
+		}
+
+		/* No rods to run past the logo: it's fixed to the wall instead. */
+		.menu {
+			--shelf-rods: none;
+			align-self: center;
+			width: min(100%, 26rem);
+			margin-top: auto;
 		}
 
 		.cta {
+			align-self: center;
 			width: min(100%, 26rem);
+			justify-items: center;
+		}
+
+		.start {
+			justify-self: stretch;
+		}
+
+		.call {
+			justify-items: center;
+		}
+
+		.call-label {
+			margin-inline-end: 0;
+			padding-inline-start: 0.3em;
+			font-size: 0.75rem;
+		}
+
+		/* There's room for it to be bolder here, across the column. */
+		.call-number {
+			font-size: min(1.9rem, 8vw);
 		}
 	}
 
@@ -310,7 +415,8 @@
 		}
 
 		.working .start,
-		.call {
+		.call-label,
+		.call-number {
 			transform: none;
 		}
 	}

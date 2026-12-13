@@ -149,7 +149,7 @@ export interface PanelLayout {
  * something hanging from the ceiling on rods 2.5% in from its ends, which
  * the panels keep clear of. If it's off to the right, the right-hand panel
  * is centred above it. If it spans the middle (the phone layout), there's
- * room for just one, centred between its rods.
+ * room for just one, centred within it.
  */
 export function panelLayout(
 	width: number,

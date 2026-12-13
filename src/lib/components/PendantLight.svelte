@@ -31,8 +31,11 @@
 		 * Something hanging from the ceiling on rods at its ends (the shelf). The
 		 * work lights keep clear of the rods: if it's off to the right, one hangs
 		 * centred over it and its twin is mirrored on the left; if it spans the
-		 * middle, a single one hangs centred between its rods. And if it's under
-		 * the bulb, the cord is kept short enough for the bulb to hang clear above it.
+		 * middle, a single one hangs centred within it. If it's under the bulb,
+		 * the pool of light reaches down to it too.
+		 *
+		 * Whichever of this and the target is under the bulb (on phones, both),
+		 * the cord is kept short enough for the bulb to hang clear above it.
 		 */
 		hangOver?: HTMLElement;
 	}
@@ -118,13 +121,13 @@
 		function layoutFor(w: number, h: number): PendantLayout {
 			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
 			const bulbOffset = BULB.glassCentre * r;
-			let cordLength = clamp(h * 0.4, 90, 560);
-			// If the shelf is right under the cord (as on phones), hang the bulb clear above it.
-			const below = hangOver?.getBoundingClientRect();
-			if (below && below.left < w / 2 && below.right > w / 2) {
-				const clearance = clamp(h * 0.04, 20, 48);
-				cordLength = Math.max(90, Math.min(cordLength, below.top - clearance - bulbOffset - r));
-			}
+			// Hang the bulb clear above anything right under the cord (on phones, the logo).
+			const clearance = clamp(h * 0.04, 20, 48);
+			const room = [target, hangOver].flatMap((el) => {
+				const box = el?.getBoundingClientRect();
+				return box && underCord(box, w) ? [box.top - clearance - bulbOffset - r] : [];
+			});
+			const cordLength = Math.max(90, Math.min(clamp(h * 0.4, 90, 560), ...room));
 			return {
 				anchorX: w / 2,
 				anchorY: 0,
@@ -153,7 +156,15 @@
 			render();
 		}
 
-		/** Size the pool of light so the target sits comfortably inside it. */
+		/** Whether a box is right under the cord, as things are on phones. */
+		function underCord(box: DOMRect, w: number) {
+			return box.left < w / 2 && box.right > w / 2;
+		}
+
+		/**
+		 * Size the pool of light so the target sits comfortably inside it, along
+		 * with the shelf if it's under the bulb too.
+		 */
 		function measure() {
 			const L = pendant.layout;
 			const restX = L.anchorX;
@@ -172,10 +183,13 @@
 				const box = el.getBoundingClientRect();
 				return [{ el, x: box.left + box.width / 2, y: box.top + box.height / 2, shadow: '' }];
 			});
-			const sign = target && shadowed[0];
-			const reach = sign
-				? Math.hypot(sign.x - restX, sign.y - restY)
-				: Math.hypot(width, height) * 0.4;
+			const lit = [target, hangOver].flatMap((el) => {
+				if (!el) return [];
+				const box = el.getBoundingClientRect();
+				if (el !== target && !underCord(box, width)) return [];
+				return [Math.hypot(box.left + box.width / 2 - restX, box.top + box.height / 2 - restY)];
+			});
+			const reach = lit.length > 0 ? Math.max(...lit) : Math.hypot(width, height) * 0.4;
 			model.distance = clamp(reach, 160, 1600);
 			depth = clamp(L.bulbRadius * TARGET_DEPTH, 5, 12);
 		}
@@ -274,10 +288,10 @@
 			last = now;
 
 			if ((window.devicePixelRatio || 1) !== rawDpr) resize();
-			if (hangOver !== measuredHangOver) {
-				// Moves the bulb's cord and the work lights, not just the shadows.
+			if (target !== measuredTarget || hangOver !== measuredHangOver) {
+				// These can move the bulb's cord and the work lights, not just the shadows.
 				resize();
-			} else if (target !== measuredTarget || casters !== measuredCasters) {
+			} else if (casters !== measuredCasters) {
 				measure();
 				dirty = true;
 			}
