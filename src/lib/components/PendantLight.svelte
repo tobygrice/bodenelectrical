@@ -22,7 +22,8 @@
 		/**
 		 * Element the bulb is aimed at. It's kept well inside the pool of light and
 		 * receives `--shadow-x/y/blur/alpha` custom properties for the shadow cast
-		 * by the bulb, then by the work lights.
+		 * by the bulb, then by the work lights. If it's under the bulb, the cord is
+		 * kept short enough for the bulb to hang clear above it.
 		 */
 		target?: HTMLElement;
 		/** Other things standing off the wall that should cast shadows the same way. */
@@ -31,12 +32,13 @@
 		 * Something hanging from the ceiling on rods at its ends (the shelf). The
 		 * work lights keep clear of the rods: if it's off to the right, one hangs
 		 * centred over it and its twin is mirrored on the left; if it spans the
-		 * middle, a single one hangs centred within it.
+		 * middle, a single one hangs centred within it. The pool of light reaches
+		 * it too.
 		 *
 		 * If it's under the bulb, the cord is kept short enough for the bulb to
-		 * hang clear above it, and the pool of light reaches down to it too. If
-		 * the target is above it under the bulb as well (as on phones), the bulb
-		 * hangs in the gap between them, its cord running down past the target.
+		 * hang clear above it. If the target is above it under the bulb as well
+		 * (as on phones), the bulb hangs in the gap between them, its cord running
+		 * down past the target.
 		 */
 		hangOver?: HTMLElement;
 	}
@@ -126,17 +128,17 @@
 			const bulbLength = bulbOffset + r;
 			let cordLength = clamp(h * 0.4, 90, 560);
 			const shelf = hangOver?.getBoundingClientRect();
-			if (shelf && underCord(shelf, w)) {
-				const above = target?.getBoundingClientRect();
-				if (above && underCord(above, w) && above.bottom < shelf.top) {
-					// Centred in the gap between the target and the shelf (on phones, the logo and menu).
-					cordLength = (above.bottom + shelf.top - bulbLength) / 2;
-				} else {
-					const clearance = clamp(h * 0.04, 20, 48);
-					cordLength = Math.min(cordLength, shelf.top - clearance - bulbLength);
-				}
-				cordLength = Math.max(90, cordLength);
+			const logo = target?.getBoundingClientRect();
+			const below = [shelf, logo].filter((box): box is DOMRect => !!box && underCord(box, w));
+			if (shelf && logo && below.length === 2 && logo.bottom < shelf.top) {
+				// Centred in the gap between the target and the shelf (on phones, the logo and menu).
+				cordLength = (logo.bottom + shelf.top - bulbLength) / 2;
+			} else {
+				// Clear above whatever's under it (on desktop, the logo).
+				const clearance = clamp(h * 0.04, 20, 48);
+				for (const box of below) cordLength = Math.min(cordLength, box.top - clearance - bulbLength);
 			}
+			cordLength = Math.max(90, cordLength);
 			return {
 				anchorX: w / 2,
 				anchorY: 0,
@@ -170,10 +172,7 @@
 			return box.left < w / 2 && box.right > w / 2;
 		}
 
-		/**
-		 * Size the pool of light so the target sits comfortably inside it, along
-		 * with the shelf if it's under the bulb too.
-		 */
+		/** Size the pool of light so the target and the shelf sit comfortably inside it. */
 		function measure() {
 			const L = pendant.layout;
 			const restX = L.anchorX;
@@ -195,7 +194,6 @@
 			const lit = [target, hangOver].flatMap((el) => {
 				if (!el) return [];
 				const box = el.getBoundingClientRect();
-				if (el !== target && !underCord(box, width)) return [];
 				return [Math.hypot(box.left + box.width / 2 - restX, box.top + box.height / 2 - restY)];
 			});
 			const reach = lit.length > 0 ? Math.max(...lit) : Math.hypot(width, height) * 0.4;

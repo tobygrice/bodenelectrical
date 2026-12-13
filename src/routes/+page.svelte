@@ -114,7 +114,10 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* Everything on the wall, inset from the edges: the menu up top, the logo and button along the bottom. */
+	/*
+	 * Everything on the wall, inset from the edges: the menu up top, and the
+	 * logo with the button beneath it, centred under the bulb.
+	 */
 	.layout {
 		position: absolute;
 		inset: var(--edge);
@@ -130,16 +133,18 @@
 		margin-top: calc(clamp(4.5rem, 12vh, 8rem) - var(--edge));
 	}
 
+	/* The bulb hangs clear above it: see the cord length in PendantLight.svelte. */
 	.footer {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: space-between;
-		gap: clamp(1.25rem, 3vw, 2rem);
+		gap: clamp(1.5rem, 4vh, 2.75rem);
+		margin-bottom: clamp(0rem, 6vh - 1rem, 3rem);
 	}
 
 	.brand {
 		margin: 0;
-		width: clamp(12rem, 38vw, 41rem);
+		width: clamp(12rem, 32vw, 36rem);
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
 		);
@@ -176,7 +181,7 @@
 		--swap-at: 0.4s;
 		flex: none;
 		display: grid;
-		justify-items: end;
+		justify-items: center;
 		align-items: center;
 		font-family: 'Saira Variable', system-ui, sans-serif;
 		font-stretch: 125%;
@@ -232,7 +237,7 @@
 	 */
 	.call {
 		display: grid;
-		justify-items: end;
+		justify-items: center;
 		gap: 0.55em;
 		border-radius: 4px;
 		color: #eef1f6;
@@ -268,7 +273,7 @@
 		align-items: center;
 		gap: 0.7em;
 		/* Balances the letter-spacing trailing the last letter. */
-		margin-inline-end: -0.3em;
+		padding-inline-start: 0.3em;
 		color: #3d86f5;
 		font-size: clamp(0.7rem, 0.58rem + 0.3vw, 0.95rem);
 		font-weight: 600;
@@ -412,20 +417,13 @@
 		.cta {
 			align-self: center;
 			width: min(100%, 26rem);
-			justify-items: center;
 		}
 
 		.start {
 			justify-self: stretch;
 		}
 
-		.call {
-			justify-items: center;
-		}
-
 		.call-label {
-			margin-inline-end: 0;
-			padding-inline-start: 0.3em;
 			font-size: 0.75rem;
 		}
 
