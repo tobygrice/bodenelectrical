@@ -22,9 +22,11 @@
 		 * by the bulb, then by the work lights.
 		 */
 		target?: HTMLElement;
+		/** Other things standing off the wall that should cast shadows the same way. */
+		casters?: HTMLElement[];
 	}
 
-	let { target }: Props = $props();
+	let { target, casters = [] }: Props = $props();
 
 	let start: (() => void) | undefined;
 
@@ -72,9 +74,11 @@
 			color: filament.color,
 			ambient: 0
 		};
-		const sign = { x: 0, y: 0, depth: 8 };
-		let measured: HTMLElement | undefined;
-		let shadow = '';
+		/** Everything casting a shadow: the target, then the casters. */
+		let shadowed: { el: HTMLElement; x: number; y: number; shadow: string }[] = [];
+		let depth = 8;
+		let measuredTarget: HTMLElement | undefined;
+		let measuredCasters: HTMLElement[] | undefined;
 
 		let width = window.innerWidth;
 		let height = window.innerHeight;
@@ -121,16 +125,19 @@
 			const L = pendant.layout;
 			const restX = L.anchorX;
 			const restY = L.anchorY + L.cordLength + L.bulbOffset;
-			let reach = Math.hypot(width, height) * 0.4;
-			measured = target;
-			if (target) {
-				const box = target.getBoundingClientRect();
-				sign.x = box.left + box.width / 2;
-				sign.y = box.top + box.height / 2;
-				reach = Math.hypot(sign.x - restX, sign.y - restY);
-			}
+			measuredTarget = target;
+			measuredCasters = casters;
+			shadowed = [target, ...casters].flatMap((el) => {
+				if (!el) return [];
+				const box = el.getBoundingClientRect();
+				return [{ el, x: box.left + box.width / 2, y: box.top + box.height / 2, shadow: '' }];
+			});
+			const sign = target && shadowed[0];
+			const reach = sign
+				? Math.hypot(sign.x - restX, sign.y - restY)
+				: Math.hypot(width, height) * 0.4;
 			model.distance = clamp(reach, 160, 1600);
-			sign.depth = clamp(L.bulbRadius * TARGET_DEPTH, 5, 12);
+			depth = clamp(L.bulbRadius * TARGET_DEPTH, 5, 12);
 		}
 
 		function render() {
@@ -163,51 +170,55 @@
 		}
 
 		/**
-		 * The target is a sign standing slightly off the wall, so it throws a
-		 * shadow: from the bulb, and from the work lights once they're on. The
+		 * The target (and any casters) stand slightly off the wall, so they throw
+		 * a shadow: from the bulb, and from the work lights once they're on. The
 		 * work lights hang above the screen and are big and diffuse, so their
 		 * shadow falls mostly downward and is softer.
 		 */
 		function castShadow(daylight: number) {
-			if (!target) return;
-			const k = sign.depth / model.distance;
-			const direct = wallLight(light, model, sign.x, sign.y);
-			const bulb = {
-				x: (sign.x - light.x) * k,
-				y: (sign.y - light.y) * k,
-				blur: 1.5 + sign.depth * 0.5,
-				alpha: (0.75 * direct) / (direct + light.ambient)
-			};
+			if (shadowed.length === 0) return;
+			const fixtures = overheadFixtures(width, height);
+			const k = depth / model.distance;
+			const ko = depth / height;
 
-			const fixture = overheadFixtures(width, height).reduce((a, b) =>
-				Math.abs(b.x - sign.x) < Math.abs(a.x - sign.x) ? b : a
-			);
-			const ko = sign.depth / height;
-			const overhead = {
-				x: (sign.x - fixture.x) * ko,
-				y: (sign.y - fixture.y) * ko,
-				blur: 3 + sign.depth * OVERHEAD_SHADOW_SOFTNESS,
-				alpha: OVERHEAD_SHADOW_ALPHA * daylight
-			};
+			for (const sign of shadowed) {
+				const direct = wallLight(light, model, sign.x, sign.y);
+				const bulb = {
+					x: (sign.x - light.x) * k,
+					y: (sign.y - light.y) * k,
+					blur: 1.5 + depth * 0.5,
+					alpha: (0.75 * direct) / (direct + light.ambient)
+				};
 
-			// Blend the two by strength; together they're darker than either.
-			const total = bulb.alpha + overhead.alpha;
-			const mix = (key: 'x' | 'y' | 'blur') =>
-				total > 0 ? (bulb[key] * bulb.alpha + overhead[key] * overhead.alpha) / total : bulb[key];
-			const next = [
-				mix('x').toFixed(1),
-				mix('y').toFixed(1),
-				mix('blur').toFixed(1),
-				(1 - (1 - bulb.alpha) * (1 - overhead.alpha)).toFixed(2)
-			];
-			const key = next.join();
-			if (key === shadow) return;
-			shadow = key;
-			const style = target.style;
-			style.setProperty('--shadow-x', `${next[0]}px`);
-			style.setProperty('--shadow-y', `${next[1]}px`);
-			style.setProperty('--shadow-blur', `${next[2]}px`);
-			style.setProperty('--shadow-alpha', next[3]);
+				const fixture = fixtures.reduce((a, b) =>
+					Math.abs(b.x - sign.x) < Math.abs(a.x - sign.x) ? b : a
+				);
+				const overhead = {
+					x: (sign.x - fixture.x) * ko,
+					y: (sign.y - fixture.y) * ko,
+					blur: 3 + depth * OVERHEAD_SHADOW_SOFTNESS,
+					alpha: OVERHEAD_SHADOW_ALPHA * daylight
+				};
+
+				// Blend the two by strength; together they're darker than either.
+				const total = bulb.alpha + overhead.alpha;
+				const mix = (key: 'x' | 'y' | 'blur') =>
+					total > 0 ? (bulb[key] * bulb.alpha + overhead[key] * overhead.alpha) / total : bulb[key];
+				const next = [
+					mix('x').toFixed(1),
+					mix('y').toFixed(1),
+					mix('blur').toFixed(1),
+					(1 - (1 - bulb.alpha) * (1 - overhead.alpha)).toFixed(2)
+				];
+				const key = next.join();
+				if (key === sign.shadow) continue;
+				sign.shadow = key;
+				const style = sign.el.style;
+				style.setProperty('--shadow-x', `${next[0]}px`);
+				style.setProperty('--shadow-y', `${next[1]}px`);
+				style.setProperty('--shadow-blur', `${next[2]}px`);
+				style.setProperty('--shadow-alpha', next[3]);
+			}
 		}
 
 		let last = performance.now();
@@ -219,7 +230,7 @@
 			last = now;
 
 			if ((window.devicePixelRatio || 1) !== rawDpr) resize();
-			if (target !== measured) {
+			if (target !== measuredTarget || casters !== measuredCasters) {
 				measure();
 				dirty = true;
 			}
@@ -250,6 +261,18 @@
 			if (cursor === cursorNow) return;
 			cursorNow = cursor;
 			document.body.style.cursor = cursor;
+			// The bulb is in front of everything, so its cursor wins over links and buttons beneath.
+			document.body.classList.toggle('over-bulb', cursor !== '');
+		}
+
+		// Letting go of the bulb over a link or button mustn't click it.
+		let swallowClick = false;
+		let swallowTimer: ReturnType<typeof setTimeout> | undefined;
+		function onClick(e: MouseEvent) {
+			if (!swallowClick) return;
+			swallowClick = false;
+			e.preventDefault();
+			e.stopPropagation();
 		}
 
 		// The pointer only touches the bulb while it's held: hovering does nothing
@@ -264,6 +287,7 @@
 		}
 
 		function onPointerDown(e: PointerEvent) {
+			swallowClick = false;
 			if (overhead.switchedOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
@@ -274,7 +298,12 @@
 		}
 
 		function onPointerUp(e: PointerEvent) {
-			if (pendant.isGrabbing) pendant.endGrab();
+			if (pendant.isGrabbing) {
+				pendant.endGrab();
+				swallowClick = true;
+				clearTimeout(swallowTimer);
+				swallowTimer = setTimeout(() => (swallowClick = false), 500);
+			}
 			// Let go of the bulb entirely, so the pointer stops affecting it.
 			pendant.clearPointer();
 			if (e.pointerType === 'mouse') {
@@ -293,6 +322,7 @@
 		window.addEventListener('pointerdown', onPointerDown);
 		window.addEventListener('pointerup', onPointerUp);
 		window.addEventListener('pointercancel', onPointerGone);
+		window.addEventListener('click', onClick, true);
 		window.addEventListener('blur', onPointerGone);
 		root.addEventListener('pointerleave', onPointerGone);
 
@@ -306,7 +336,9 @@
 			window.removeEventListener('pointerdown', onPointerDown);
 			window.removeEventListener('pointerup', onPointerUp);
 			window.removeEventListener('pointercancel', onPointerGone);
+			window.removeEventListener('click', onClick, true);
 			window.removeEventListener('blur', onPointerGone);
+			clearTimeout(swallowTimer);
 			root.removeEventListener('pointerleave', onPointerGone);
 			root.style.removeProperty('--daylight');
 			setCursor('');
@@ -325,6 +357,10 @@
 <style>
 	.fixture {
 		z-index: 2;
+	}
+
+	:global(body.over-bulb *) {
+		cursor: inherit !important;
 	}
 
 	canvas {

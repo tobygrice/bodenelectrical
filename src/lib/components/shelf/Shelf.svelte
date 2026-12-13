@@ -1,0 +1,166 @@
+<!--
+	The site menu: a little wooden shelf hung from the ceiling on two rods,
+	with each page standing on it as a physical object.
+-->
+<script lang="ts">
+	import Photo from './Photo.svelte';
+	import Telephone from './Telephone.svelte';
+	import Toolbox from './Toolbox.svelte';
+
+	interface Props {
+		/** The shelf itself, e.g. for casting its shadow. */
+		element?: HTMLElement;
+	}
+
+	let { element = $bindable() }: Props = $props();
+
+	/** `width` is each object's share of the shelf (%), which sets its size. */
+	const items = [
+		{ href: '/about', label: 'About us', object: Photo, width: 21 },
+		{ href: '/our-work', label: 'Our work', object: Toolbox, width: 34 },
+		{ href: '/contact', label: 'Call us', object: Telephone, width: 28 }
+	];
+</script>
+
+<nav class="shelf" aria-label="Main" bind:this={element}>
+	<ul class="items">
+		{#each items as item (item.href)}
+			<li style:width="{item.width}%">
+				<a href={item.href}>
+					<span class="object"><item.object /></span>
+					<span class="label">{item.label}</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+	<div class="plank" aria-hidden="true">
+		<span class="rod" style:left="2.5%"></span>
+		<span class="rod" style:right="2.5%"></span>
+	</div>
+</nav>
+
+<style>
+	.shelf {
+		--plank: clamp(0.6rem, 0.8vw, 0.85rem);
+		position: absolute;
+		top: clamp(4.5rem, 12vh, 8rem);
+		right: var(--edge, 2rem);
+		width: clamp(15rem, 24vw, 26rem);
+		/* It stands off the wall, so it casts a shadow like the logo does. */
+		filter: drop-shadow(
+			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
+		);
+	}
+
+	/* The objects stand on the plank, in front of the rods. */
+	.items {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-evenly;
+		margin: 0;
+		padding: 0 4%;
+		list-style: none;
+	}
+
+	li {
+		flex: none;
+	}
+
+	a {
+		position: relative;
+		display: block;
+		color: #e8edf5;
+		text-decoration: none;
+		border-radius: 2px;
+	}
+
+	a:focus-visible {
+		outline: 2px solid #29a8ef;
+		outline-offset: 6px;
+	}
+
+	.object {
+		display: block;
+		transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1.5);
+	}
+
+	a:hover .object,
+	a:focus-visible .object {
+		transform: translateY(-5px);
+	}
+
+	/* Hand-lettered along the shelf's edge, under each object. */
+	.label {
+		position: absolute;
+		top: calc(100% + var(--plank) + 0.6rem);
+		left: 50%;
+		/* Balances the letter-spacing trailing the last letter. */
+		padding-left: 0.2em;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		font:
+			600 clamp(0.6rem, 0.5rem + 0.25vw, 0.8rem) / 1.25 system-ui,
+			sans-serif;
+		letter-spacing: 0.2em;
+		text-align: center;
+		text-transform: uppercase;
+		transition: color 0.2s;
+	}
+
+	a:hover .label,
+	a:focus-visible .label {
+		color: #29a8ef;
+	}
+
+	.plank {
+		position: relative;
+		height: var(--plank);
+		border-radius: 1px;
+		background:
+			linear-gradient(#c08f60, #a0703f 30%, #6e4527 32%, #4a2d17),
+			#6e4527;
+	}
+
+	/* Steel hanging rods, running up out of the top of the page. */
+	.rod {
+		position: absolute;
+		bottom: calc(100% - 1px);
+		width: 3px;
+		height: 100vh;
+		background: linear-gradient(90deg, #4f5358, #b9bec4 45%, #45494e);
+	}
+
+	/* The nut holding the plank up. */
+	.rod::after {
+		content: '';
+		position: absolute;
+		bottom: 0;
+		left: -3px;
+		width: 9px;
+		height: 4px;
+		border-radius: 1px;
+		background: linear-gradient(#a6abb1, #54585d);
+	}
+
+	/* Narrow screens: keep clear of the cord down the middle; one word per line. */
+	@media (max-width: 40rem) {
+		.shelf {
+			width: calc(50% - var(--edge, 1.25rem) - 1.5rem);
+		}
+
+		.label {
+			width: min-content;
+			white-space: normal;
+			letter-spacing: 0.12em;
+			padding-left: 0.12em;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.object {
+			transition: none;
+		}
+	}
+</style>

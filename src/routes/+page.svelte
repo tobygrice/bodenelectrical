@@ -1,8 +1,11 @@
 <script lang="ts">
 	import Logo from '$lib/components/Logo.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
+	import Shelf from '$lib/components/shelf/Shelf.svelte';
 
 	let brand = $state<HTMLElement>();
+	let shelf = $state<HTMLElement>();
+	const casters = $derived(shelf ? [shelf] : []);
 	let pendant = $state<ReturnType<typeof PendantLight>>();
 	let working = $state(false);
 
@@ -23,6 +26,8 @@
 
 <main class="room">
 	<!-- Everything here is lit through the light map: by the bulb, then the work lights. -->
+	<Shelf bind:element={shelf} />
+
 	<div class="footer">
 		<div class="brand-wrap">
 			<h1 class="brand" bind:this={brand}><Logo /></h1>
@@ -37,7 +42,7 @@
 		</button>
 	</div>
 
-	<PendantLight bind:this={pendant} target={brand} />
+	<PendantLight bind:this={pendant} target={brand} {casters} />
 
 	<div class="grain" aria-hidden="true"></div>
 </main>
