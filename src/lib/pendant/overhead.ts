@@ -1,7 +1,10 @@
 /**
- * A bank of off-screen fluorescent work lights. Unlike a filament they don't
- * glow up: they strike with a few hard, stuttering flashes, then hold steady.
- * `level` is how much of the room they light, 0..1.
+ * A bank of fluorescent work lights. Unlike a filament they don't glow up:
+ * the tubes strike with a few hard, stuttering flashes, then hold steady.
+ * `tubes` is how bright the tubes themselves are, 0..1, stutter and all; it
+ * lights the panels and the glow right around them. `level` is how much of
+ * the room they light, 0..1: the tubes' light, smoothed, so the room only
+ * pulses faintly as they strike, then comes up gently.
  */
 
 type Keyframes = ReadonlyArray<readonly [at: number, level: number]>;
@@ -24,8 +27,11 @@ const GENTLE: Keyframes = [[0.2, 1]];
 /** Tubes snap on almost instantly; the gentle version fades. */
 const RESPONSE_TIME = 0.012;
 const GENTLE_RESPONSE_TIME = 0.25;
+/** How slowly the room follows the tubes, s: long enough to soak up the flashes. */
+const ROOM_RESPONSE_TIME = 0.3;
 
 export class OverheadLights {
+	tubes = 0;
 	level = 0;
 	private target = 0;
 	private time = 0;
@@ -43,14 +49,14 @@ export class OverheadLights {
 
 	/** True once the lights are fully on and steady. */
 	get settled() {
-		return this.switchedOn && !this.queue.length && this.level > 0.999;
+		return this.switchedOn && !this.queue.length && this.tubes === 1 && this.level === 1;
 	}
 
 	/** Strike them; or, `instantly`, have them already on and steady. */
 	switchOn(instantly = false) {
 		if (this.switchedOn) return;
 		if (instantly) {
-			this.target = this.level = 1;
+			this.target = this.tubes = this.level = 1;
 			return;
 		}
 		for (const [at, level] of this.gentle ? GENTLE : STRIKE) {
@@ -64,7 +70,12 @@ export class OverheadLights {
 			this.target = this.queue.shift()![1];
 		}
 		const tau = this.gentle ? GENTLE_RESPONSE_TIME : RESPONSE_TIME;
-		this.level += (this.target - this.level) * (1 - Math.exp(-dt / tau));
-		if (this.target === 1 && this.level > 0.999) this.level = 1;
+		this.tubes += (this.target - this.tubes) * (1 - Math.exp(-dt / tau));
+		if (this.target === 1 && this.tubes > 0.999) this.tubes = 1;
+		// Already a gentle fade, the gentle version lights the room as it goes.
+		if (this.gentle) this.level = this.tubes;
+		else this.level += (this.tubes - this.level) * (1 - Math.exp(-dt / ROOM_RESPONSE_TIME));
+		// Close enough not to see the last step, so the scene can stop animating.
+		if (this.tubes === 1 && this.level > 0.995) this.level = 1;
 	}
 }

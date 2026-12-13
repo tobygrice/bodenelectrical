@@ -17,9 +17,9 @@
 	} from '$lib/pendant/render';
 
 	/*
-	 * The canvases fill the nearest positioned ancestor (the room), and
-	 * everything is measured from its top left corner, so the room can scroll
-	 * away once the lights are on.
+	 * The canvases are fixed to the window, over the whole page: the bulb
+	 * hangs from its top while the page waits, and the work lights stay up
+	 * there as it scrolls, lighting whatever's beneath them.
 	 */
 	interface Props {
 		/**
@@ -58,9 +58,9 @@
 	/**
 	 * Yank the cord into the ceiling, tearing the bulb off to fall; then drop
 	 * the panel work lights out of the ceiling, and strike them to light the
-	 * page evenly. Their brightness (0..1) is published as `--daylight` on the
-	 * root element; once they're steady, everything stops. Resolves as they
-	 * first strike.
+	 * page evenly. The light they give the room (0..1) is published as
+	 * `--daylight` on the root element; once they're steady, everything stops.
+	 * Resolves as the tubes first strike.
 	 */
 	export function lightsOn(): Promise<void> {
 		return start?.() ?? Promise.resolve();
@@ -168,6 +168,7 @@
 		let dirty = true;
 		let drawnLuminance = -1;
 		let drawnDaylight = -1;
+		let drawnTubes = -1;
 
 		function layoutFor(w: number, h: number): PendantLayout {
 			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
@@ -257,14 +258,19 @@
 
 		function render() {
 			const luminance = filament.luminance;
+			// The room's light, and the tubes' own (which flicker as they strike).
 			const daylight = overhead.level;
+			const tubes = overhead.tubes;
 			const moving = pendant.isGrabbing || pendant.speed > 0.2 || panels.moving;
 			const changed =
-				Math.abs(luminance - drawnLuminance) > 1e-4 || Math.abs(daylight - drawnDaylight) > 1e-3;
+				Math.abs(luminance - drawnLuminance) > 1e-4 ||
+				Math.abs(daylight - drawnDaylight) > 1e-3 ||
+				Math.abs(tubes - drawnTubes) > 1e-3;
 			if (!dirty && !moving && !changed) return;
 			dirty = false;
 			drawnLuminance = luminance;
 			drawnDaylight = daylight;
+			drawnTubes = tubes;
 
 			light.x = pendant.x[pendant.glass];
 			light.y = pendant.y[pendant.glass];
@@ -283,7 +289,7 @@
 			pose.offsets[0] = panels.offset(0);
 			pose.offsets[1] = panels.offset(1);
 			pose.opacity = panels.opacity;
-			drawFixture(fixtureCtx!, pendant, light, model, dpr, pose, daylight, opacity);
+			drawFixture(fixtureCtx!, pendant, light, model, dpr, pose, tubes, opacity);
 
 			root.style.setProperty('--daylight', daylight.toFixed(3));
 		}
@@ -368,7 +374,7 @@
 			pendant.update(dt);
 			filament.update(dt);
 			overhead.update(dt);
-			if (!struck && overhead.level >= 0.5) strike();
+			if (!struck && overhead.tubes >= 0.5) strike();
 			const knock = pendant.takeImpact();
 			if (knock > JOLT_THRESHOLD) filament.jolt((knock - JOLT_THRESHOLD) / 6);
 
@@ -486,7 +492,24 @@
 			setCursor('');
 		}
 
+		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
+		let reshading = false;
+		function onScroll() {
+			if (reshading || !begun) return;
+			reshading = true;
+			requestAnimationFrame(() => {
+				reshading = false;
+				for (const sign of shadowed) {
+					const box = boxOf(sign.el);
+					sign.x = (box.left + box.right) / 2;
+					sign.y = (box.top + box.bottom) / 2;
+				}
+				castShadow(overhead.level);
+			});
+		}
+
 		const root = document.documentElement;
+		window.addEventListener('scroll', onScroll, { passive: true });
 		window.addEventListener('resize', resize);
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		window.addEventListener('pointerdown', onPointerDown);
@@ -515,6 +538,7 @@
 		return () => {
 			cancelAnimationFrame(raf);
 			window.removeEventListener('resize', resize);
+			window.removeEventListener('scroll', onScroll);
 			window.removeEventListener('pointermove', onPointerMove);
 			window.removeEventListener('pointerdown', onPointerDown);
 			window.removeEventListener('pointerup', onPointerUp);
@@ -551,7 +575,7 @@
 	}
 
 	canvas {
-		position: absolute;
+		position: fixed;
 		inset: 0;
 		width: 100%;
 		height: 100%;

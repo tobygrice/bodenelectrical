@@ -248,8 +248,8 @@ export interface PanelPose {
 
 /**
  * Draw the cord and bulb (faded by `opacity`), plus the work-light panels
- * and their glow (`daylight`, 0..1). Unlike the wall, these sit on top of
- * the light map.
+ * and the glow around them, lit by the tubes (`tubes`, 0..1, flicker and
+ * all). Unlike the wall, these sit on top of the light map.
  */
 export function drawFixture(
 	ctx: CanvasRenderingContext2D,
@@ -258,7 +258,7 @@ export function drawFixture(
 	model: LightModel,
 	dpr: number,
 	panels: PanelPose,
-	daylight = 0,
+	tubes = 0,
 	opacity = 1
 ) {
 	const L = pendant.layout;
@@ -266,8 +266,8 @@ export function drawFixture(
 	ctx.globalCompositeOperation = 'source-over';
 	ctx.clearRect(0, 0, L.width, L.height);
 
-	drawOverheadGlow(ctx, panels.layout, L.height, daylight);
-	if (panels.opacity > 0) drawPanels(ctx, panels, light, model, daylight);
+	drawOverheadGlow(ctx, panels.layout, L.height, tubes);
+	if (panels.opacity > 0) drawPanels(ctx, panels, light, model, tubes);
 	if (opacity <= 0) return;
 	ctx.globalAlpha = opacity;
 

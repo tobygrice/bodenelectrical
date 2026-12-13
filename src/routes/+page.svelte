@@ -200,7 +200,7 @@
 </svelte:head>
 
 <div class="site">
-	<!-- The landing: a dark room, lit through the light map by the bulb, then the work lights. -->
+	<!-- The landing: a dark room, lit by the bulb until the work lights come on. -->
 	<header class="room" id="home" bind:this={room}>
 		<div class="layout">
 			<div class="menu">
@@ -251,17 +251,9 @@
 				</a>
 			</div>
 		</div>
-
-		<PendantLight
-			bind:this={pendant}
-			target={brand}
-			{casters}
-			hangOver={shelf}
-			lit={startLit}
-		/>
 	</header>
 
-	<!-- The rest of the site, evenly lit by the work lights. -->
+	<!-- The rest of the site, on down the wall. -->
 	<main>
 		<section class="section" id="about" aria-labelledby="about-title">
 			<div class="section-inner">
@@ -300,18 +292,20 @@
 		</section>
 	</main>
 
+	<!--
+		Over everything, fixed to the window: the bulb, then the work lights,
+		and the light they cast on whatever's on screen.
+	-->
+	<PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} lit={startLit} />
+
 	<div class="grain" aria-hidden="true"></div>
 </div>
 
 <style>
 	.site {
 		--edge: clamp(1.25rem, 4.5vw, 4.5rem);
-		/*
-		 * The wall at the foot of the room under the work lights: #071a48, times
-		 * the tubes' cool white at 0.72 (see drawOverheadLight in render.ts). The
-		 * rest of the site carries on from there, evenly lit.
-		 */
-		--wall-lit: rgb(5 18 52);
+		/* The wall's colour under full light; the light map (see PendantLight.svelte) darkens it. */
+		--wall: #071a48;
 	}
 
 	/* Until the lights are on, the landing is all there is: see getToWork. */
@@ -325,10 +319,7 @@
 		height: 100vh;
 		height: 100svh;
 		overflow: hidden;
-		/* Its light map darkens only what's in here. */
-		isolation: isolate;
-		/* The wall's colour under full light; the light map darkens it. */
-		background: #071a48;
+		background: var(--wall);
 		/*
 		 * Single-finger drags belong to the bulb, or turn the lights on;
 		 * pinch-zoom still works. Once they're on, it scrolls like anything else.
@@ -660,11 +651,11 @@
 		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	}
 
-	/* The rest of the site, on down the wall. */
+	/* The rest of the site, on down the wall, under the same lights. */
 	.section {
 		padding: clamp(4.5rem, 14vh, 9rem) var(--edge);
-		background: var(--wall-lit);
-		color: #b4c1d9;
+		background: var(--wall);
+		color: #ccd6e8;
 		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 system-ui, sans-serif;
 	}
 
@@ -684,7 +675,7 @@
 
 	.eyebrow {
 		margin: 0 0 1.1rem;
-		color: #3d86f5;
+		color: #4a90f7;
 		font: 600 0.8rem / 1 'Saira Variable', system-ui, sans-serif;
 		font-stretch: 125%;
 		letter-spacing: 0.3em;
@@ -693,7 +684,7 @@
 
 	h2 {
 		margin: 0;
-		color: #eef1f6;
+		color: #f6f8fb;
 		font: 700 clamp(1.75rem, 1.2rem + 2vw, 2.75rem) / 1.15 'Saira Variable', system-ui, sans-serif;
 		font-stretch: 112%;
 		text-wrap: balance;
