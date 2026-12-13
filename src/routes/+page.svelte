@@ -37,6 +37,16 @@
 	<span class="call-number">08 8269 1886</span>
 {/snippet}
 
+<!--
+	Side by side, or stacked on phones (see the styles); only one is ever shown.
+	Both are hidden from assistive tech, which gets the name from the heading:
+	otherwise the hidden one's title can be read out too.
+-->
+{#snippet logo()}
+	<span class="logo-wide" aria-hidden="true"><Logo /></span>
+	<span class="logo-stacked" aria-hidden="true"><Logo stacked /></span>
+{/snippet}
+
 <svelte:head>
 	<title>Boden Electrical</title>
 	<meta name="description" content="Boden Electrical" />
@@ -54,9 +64,9 @@
 
 		<div class="footer">
 			<div class="brand-wrap">
-				<h1 class="brand" bind:this={brand}><Logo /></h1>
+				<h1 class="brand" aria-label="Boden Electrical" bind:this={brand}>{@render logo()}</h1>
 				<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
-				<div class="brand-boost" aria-hidden="true"><Logo /></div>
+				<div class="brand-boost" aria-hidden="true">{@render logo()}</div>
 			</div>
 			<!--
 				The button gets things started. Once the lights are on, it gives way
@@ -137,6 +147,14 @@
 
 	.brand-wrap {
 		position: relative;
+	}
+
+	.logo-wide {
+		display: block;
+	}
+
+	.logo-stacked {
+		display: none;
 	}
 
 	/* Above the light map (z 1), below the fixture (z 2): see PendantLight.svelte. */
@@ -362,16 +380,27 @@
 			display: contents;
 		}
 
-		/* The logo spans most of the column, low enough to leave the bulb room above. */
+		/*
+		 * The logo, stacked: the emblem right under the bulb, the name beneath.
+		 * Low enough to leave the bulb room above.
+		 */
 		.brand-wrap {
 			order: -1;
 			align-self: center;
-			width: min(100%, 20.5rem);
+			width: min(72%, 16rem);
 			margin-top: calc(clamp(12rem, 30vh, 18rem) - var(--edge));
 		}
 
 		.brand {
 			width: 100%;
+		}
+
+		.logo-wide {
+			display: none;
+		}
+
+		.logo-stacked {
+			display: block;
 		}
 
 		/* No rods to run past the logo: it's fixed to the wall instead. */
