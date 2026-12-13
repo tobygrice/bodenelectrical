@@ -156,7 +156,7 @@ export function panelLayout(
 	height: number,
 	over?: { left: number; right: number }
 ): PanelLayout {
-	let panel = clamp(width * 0.2, 110, 400);
+	let panel = clamp(width * 0.25, 130, 520);
 	let xs = [width * 0.25, width * 0.75];
 	if (over) {
 		const inset = (over.right - over.left) * 0.025 + 12;

@@ -60,7 +60,7 @@
 				<a
 					class="face call"
 					href="tel:+61882691886"
-					aria-label="Call Boden Electrical on 08 8269 1886"
+					aria-label="Call Boden Electrical on 08 8269 1886 for a free quote"
 					inert={!working}
 					bind:this={callButton}
 				>
@@ -69,7 +69,7 @@
 							d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
 						/>
 					</svg>
-					08 8269 1886
+					<span>08 8269 1886 <span class="aside">for a free quote</span></span>
 				</a>
 			</div>
 		</div>
@@ -148,7 +148,9 @@
 		 * lights come in, and the number lands as they strike (see PendantLight.svelte).
 		 */
 		--swap-at: 0.4s;
-		flex: none;
+		/* Gives way on cramped screens, where the call face's aside wraps under the number. */
+		flex: 0 1 auto;
+		min-width: 0;
 		display: grid;
 		overflow: hidden;
 		border: 2px solid #29a8ef;
@@ -172,6 +174,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.9em;
+		text-align: center;
 		margin: 0;
 		padding: 1.15em 2em;
 		border: 0;
