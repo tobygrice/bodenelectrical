@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
 	import Shelf from '$lib/components/shelf/Shelf.svelte';
@@ -8,11 +9,17 @@
 	const casters = $derived(shelf ? [shelf] : []);
 	let pendant = $state<ReturnType<typeof PendantLight>>();
 	let working = $state(false);
+	let callButton = $state<HTMLElement>();
 
-	function getToWork() {
+	async function getToWork(e: MouseEvent) {
 		if (working) return;
 		working = true;
 		pendant?.lightsOn();
+		// From the keyboard (no pointer, so no click count), carry focus over to its replacement.
+		if (e.detail === 0) {
+			await tick();
+			callButton?.focus({ preventScroll: true });
+		}
 	}
 </script>
 
@@ -34,12 +41,32 @@
 			<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
 			<div class="brand-boost" aria-hidden="true"><Logo /></div>
 		</div>
-		<button class="cta" class:used={working} type="button" onclick={getToWork} inert={working}>
-			Let's get to work
-			<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
-				<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
-			</svg>
-		</button>
+		<!--
+			One button, two faces: once the lights are on, its text rolls over to the
+			phone number. Both faces share the frame, so it never changes size.
+		-->
+		<div class="cta" class:working>
+			<button class="face start" type="button" onclick={getToWork} inert={working}>
+				Let's get to work
+				<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
+					<polyline points="1.5,1.5 6.5,7 1.5,12.5" />
+				</svg>
+			</button>
+			<a
+				class="face call"
+				href="tel:+61882691886"
+				aria-label="Call Boden Electrical on 08 8269 1886"
+				inert={!working}
+				bind:this={callButton}
+			>
+				<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
+					/>
+				</svg>
+				08 8269 1886
+			</a>
+		</div>
 	</div>
 
 	<PendantLight bind:this={pendant} target={brand} {casters} />
@@ -95,39 +122,94 @@
 		opacity: calc(0.35 * var(--daylight, 0));
 	}
 
+	/* The frame. Its faces stack in one grid cell, so it's sized to fit the larger. */
 	.cta {
+		/*
+		 * Start the swap as the work lights first strike, so the number lands
+		 * just as they settle (see overhead.ts).
+		 */
+		--swap-at: 0.4s;
 		flex: none;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.9em;
-		padding: 1.2em 2.1em;
+		display: grid;
+		overflow: hidden;
 		border: 2px solid #29a8ef;
 		border-radius: 3px;
-		background: none;
 		color: #fff;
 		font:
 			600 clamp(1rem, 0.75rem + 0.85vw, 1.5rem) / 1 system-ui,
 			sans-serif;
 		letter-spacing: 0.2em;
 		text-transform: uppercase;
-		cursor: pointer;
 		transition:
 			background-color 0.2s,
-			color 0.2s,
-			opacity 0.3s;
+			color 0.2s;
 	}
 
-	/* Once clicked it has done its job, so it bows out as the lights come on. */
-	.cta.used {
+	.face {
+		grid-area: 1 / 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.9em;
+		margin: 0;
+		padding: 1.2em 2.1em;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
+		text-decoration: none;
+		cursor: pointer;
+		/* The frame shows focus instead. */
+		outline: none;
+		transition:
+			opacity 0.4s ease-in,
+			transform 0.4s ease-in,
+			visibility 0s 0.4s;
+	}
+
+	/* Once the lights are up, the text rolls up and away... */
+	.working .start {
 		opacity: 0;
+		transform: translateY(-0.8em);
+		visibility: hidden;
+		transition:
+			opacity 0.4s var(--swap-at) ease-in,
+			transform 0.4s var(--swap-at) ease-in,
+			visibility 0s calc(var(--swap-at) + 0.4s);
 	}
 
-	.cta:hover {
-		background: #29a8ef;
-		color: #00112e;
+	/* ...and the phone number rolls up into its place. */
+	.call {
+		opacity: 0;
+		transform: translateY(0.8em);
+		visibility: hidden;
 	}
 
-	.cta:focus-visible {
+	.working .call {
+		opacity: 1;
+		transform: none;
+		visibility: visible;
+		transition:
+			opacity 0.55s calc(var(--swap-at) + 0.3s) ease-out,
+			transform 0.55s calc(var(--swap-at) + 0.3s) cubic-bezier(0.2, 0.7, 0.3, 1),
+			visibility 0s;
+	}
+
+	/* Only where hovering is real: on touch screens a tap would leave it stuck on. */
+	@media (hover: hover) {
+		.cta:hover {
+			background: #29a8ef;
+			color: #00112e;
+		}
+
+		.cta:hover .chevron {
+			transform: translateX(0.25em);
+		}
+	}
+
+	.cta:has(:focus-visible) {
 		outline: 2px solid #fff;
 		outline-offset: 4px;
 	}
@@ -143,8 +225,13 @@
 		transition: transform 0.2s;
 	}
 
-	.cta:hover .chevron {
-		transform: translateX(0.25em);
+	.handset {
+		width: 1em;
+		height: 1em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linejoin: round;
 	}
 
 	/*
@@ -165,6 +252,18 @@
 			flex-direction: column;
 			align-items: flex-start;
 			gap: 1.25rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		/* The lights just fade up, so there's no flicker to wait out. */
+		.cta {
+			--swap-at: 0.2s;
+		}
+
+		.working .start,
+		.call {
+			transform: none;
 		}
 	}
 </style>
