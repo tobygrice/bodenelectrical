@@ -9,6 +9,7 @@
 		BULB,
 		drawFixture,
 		drawLightMap,
+		overheadFixtures,
 		wallLight,
 		type LightModel,
 		type LightState
@@ -17,7 +18,8 @@
 	interface Props {
 		/**
 		 * Element the bulb is aimed at. It's kept well inside the pool of light and
-		 * receives `--shadow-x/y/blur/alpha` custom properties for the shadow it casts.
+		 * receives `--shadow-x/y/blur/alpha` custom properties for the shadow cast
+		 * by the bulb, then by the work lights.
 		 */
 		target?: HTMLElement;
 	}
@@ -49,6 +51,9 @@
 	const JOLT_THRESHOLD = 2.5;
 	/** How far the target sign stands off the wall, as a fraction of the bulb radius. */
 	const TARGET_DEPTH = 0.4;
+	/** The work lights' shadow: how dark it gets, and its softness relative to the sign's depth. */
+	const OVERHEAD_SHADOW_ALPHA = 0.55;
+	const OVERHEAD_SHADOW_SOFTNESS = 0.8;
 
 	onMount(() => {
 		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
@@ -146,7 +151,7 @@
 			light.ambient = 0.045 + 0.03 * luminance;
 
 			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, daylight);
-			castShadow();
+			castShadow(daylight);
 
 			// The fixture is drawn over the light map, so light it by hand.
 			light.ambient += daylight * 0.95;
@@ -157,18 +162,43 @@
 			root.style.setProperty('--daylight', daylight.toFixed(3));
 		}
 
-		/** The target is a sign standing slightly off the wall, so the bulb throws its shadow. */
-		function castShadow() {
+		/**
+		 * The target is a sign standing slightly off the wall, so it throws a
+		 * shadow: from the bulb, and from the work lights once they're on. The
+		 * work lights hang above the screen and are big and diffuse, so their
+		 * shadow falls mostly downward and is softer.
+		 */
+		function castShadow(daylight: number) {
 			if (!target) return;
-			const dx = sign.x - light.x;
-			const dy = sign.y - light.y;
 			const k = sign.depth / model.distance;
 			const direct = wallLight(light, model, sign.x, sign.y);
+			const bulb = {
+				x: (sign.x - light.x) * k,
+				y: (sign.y - light.y) * k,
+				blur: 1.5 + sign.depth * 0.5,
+				alpha: (0.75 * direct) / (direct + light.ambient)
+			};
+
+			const fixture = overheadFixtures(width, height).reduce((a, b) =>
+				Math.abs(b.x - sign.x) < Math.abs(a.x - sign.x) ? b : a
+			);
+			const ko = sign.depth / height;
+			const overhead = {
+				x: (sign.x - fixture.x) * ko,
+				y: (sign.y - fixture.y) * ko,
+				blur: 3 + sign.depth * OVERHEAD_SHADOW_SOFTNESS,
+				alpha: OVERHEAD_SHADOW_ALPHA * daylight
+			};
+
+			// Blend the two by strength; together they're darker than either.
+			const total = bulb.alpha + overhead.alpha;
+			const mix = (key: 'x' | 'y' | 'blur') =>
+				total > 0 ? (bulb[key] * bulb.alpha + overhead[key] * overhead.alpha) / total : bulb[key];
 			const next = [
-				(dx * k).toFixed(1),
-				(dy * k).toFixed(1),
-				(1.5 + sign.depth * 0.5).toFixed(1),
-				((0.75 * direct) / (direct + light.ambient)).toFixed(2)
+				mix('x').toFixed(1),
+				mix('y').toFixed(1),
+				mix('blur').toFixed(1),
+				(1 - (1 - bulb.alpha) * (1 - overhead.alpha)).toFixed(2)
 			];
 			const key = next.join();
 			if (key === shadow) return;

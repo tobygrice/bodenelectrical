@@ -24,7 +24,11 @@
 <main class="room">
 	<!-- Everything here is lit through the light map: by the bulb, then the work lights. -->
 	<div class="footer">
-		<h1 class="brand" bind:this={brand}><Logo /></h1>
+		<div class="brand-wrap">
+			<h1 class="brand" bind:this={brand}><Logo /></h1>
+			<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
+			<div class="brand-boost" aria-hidden="true"><Logo /></div>
+		</div>
 		<button class="cta" class:used={working} type="button" onclick={getToWork} inert={working}>
 			Let's get to work
 			<svg class="chevron" viewBox="0 0 8 14" aria-hidden="true">
@@ -70,6 +74,20 @@
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
 		);
+	}
+
+	.brand-wrap {
+		position: relative;
+	}
+
+	/* Above the light map (z 1), below the fixture (z 2): see PendantLight.svelte. */
+	.brand-boost {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
+		mix-blend-mode: screen;
+		opacity: calc(0.35 * var(--daylight, 0));
 	}
 
 	.cta {

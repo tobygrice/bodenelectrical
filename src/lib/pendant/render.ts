@@ -121,16 +121,22 @@ function drawOverheadLight(
 	ctx.globalAlpha = 1;
 }
 
+/** Where the work lights hang: a row just above the top of the screen. */
+export function overheadFixtures(width: number, height: number) {
+	const count = Math.max(2, Math.round(width / FIXTURE_SPACING));
+	return Array.from({ length: count }, (_, i) => ({
+		x: ((i + 0.5) / count) * width,
+		y: -height * 0.12
+	}));
+}
+
 /** Brightened wall in a soft pool under each work light, just above the screen. */
 function drawOverheadGlow(ctx: CanvasRenderingContext2D, width: number, height: number, level: number) {
 	if (level <= 0) return;
 	const [pr, pg, pb] = POOL_COLOR;
-	const fixtures = Math.max(2, Math.round(width / FIXTURE_SPACING));
-	const fy = -height * 0.12;
 	const reach = height * 0.72;
 	ctx.globalCompositeOperation = 'lighter';
-	for (let i = 0; i < fixtures; i++) {
-		const fx = ((i + 0.5) / fixtures) * width;
+	for (const { x: fx, y: fy } of overheadFixtures(width, height)) {
 		const pool = ctx.createRadialGradient(fx, fy, 0, fx, fy, reach);
 		pool.addColorStop(0, rgba(pr, pg, pb, OVERHEAD_POOL * level));
 		pool.addColorStop(0.3, rgba(pr, pg, pb, OVERHEAD_POOL * 0.5 * level));
