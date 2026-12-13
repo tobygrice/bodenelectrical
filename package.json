@@ -21,6 +21,7 @@
 		"vite": "^8.0.16"
 	},
 	"dependencies": {
+		"@fontsource-variable/saira": "^5.3.1",
 		"@vercel/analytics": "^2.0.1"
 	}
 }

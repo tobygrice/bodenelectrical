@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	// Saira, expanded: squared and rounded like the logo's lettering.
+	import '@fontsource-variable/saira/wdth.css';
 	import Logo from '$lib/components/Logo.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
 	import Shelf from '$lib/components/shelf/Shelf.svelte';
@@ -102,7 +104,7 @@
 
 	.brand {
 		margin: 0;
-		width: clamp(15rem, 34vw, 37rem);
+		width: clamp(16.5rem, 38vw, 41rem);
 		filter: drop-shadow(
 			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
 		);
@@ -133,12 +135,14 @@
 		display: grid;
 		overflow: hidden;
 		border: 2px solid #29a8ef;
-		border-radius: 3px;
+		border-radius: 0.6em;
 		color: #fff;
 		font:
-			600 clamp(1rem, 0.75rem + 0.85vw, 1.5rem) / 1 system-ui,
+			600 clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem) / 1 'Saira Variable',
+			system-ui,
 			sans-serif;
-		letter-spacing: 0.2em;
+		font-stretch: 125%;
+		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		transition:
 			background-color 0.2s,
@@ -152,7 +156,7 @@
 		justify-content: center;
 		gap: 0.9em;
 		margin: 0;
-		padding: 1.2em 2.1em;
+		padding: 1.15em 2em;
 		border: 0;
 		background: none;
 		color: inherit;
