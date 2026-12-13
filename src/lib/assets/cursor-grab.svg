@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <!-- A lightning bolt, shown while the bulb is held. Its tip, at (10.3, 3), is the hotspot. -->
-  <polygon points="10.27,3.04 13.71,12.80 10.50,12.80 20.57,25.69 17.13,15.93 20.34,15.93" fill="#fff" stroke="#00112e" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>
-</svg>

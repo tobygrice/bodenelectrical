@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import grabCursorImage from '$lib/assets/cursor-grab.svg';
 	import { Filament } from '$lib/pendant/filament';
 	import { OverheadLights } from '$lib/pendant/overhead';
 	import { PanelLights } from '$lib/pendant/panels';
@@ -77,8 +76,6 @@
 
 	/** The light map is a smooth gradient, so it can be rendered at reduced resolution. */
 	const LIGHT_SCALE = 0.5;
-	/** Lightning-bolt pointer shown while the bulb is held, hotspot at its sharp point; the system hand is the fallback. */
-	const GRAB_CURSOR = `url("${grabCursorImage}") 10 3, grabbing`;
 	/** Knocks harder than this (m/s) make the filament flicker. */
 	const JOLT_THRESHOLD = 2.5;
 	/** How far the target sign stands off the wall, as a fraction of the bulb radius. */
@@ -90,6 +87,8 @@
 	const DROP_DELAY = 0.35;
 	/** The least room (px) the bulb needs either side to hang in a gap. */
 	const BULB_ROOM = 12;
+
+	type BulbCursor = '' | 'grab' | 'grabbing';
 
 	interface Box {
 		left: number;
@@ -416,14 +415,18 @@
 			overhead.switchOn();
 		}
 
-		// Tracked separately because browsers normalise url() values when stored.
-		let cursorNow = '';
-		function setCursor(cursor: string) {
+		/**
+		 * The system's hands: open over the bulb, to say it can be grabbed, and
+		 * closed while it's held. The bulb's in front of everything, so its
+		 * cursor wins over links and buttons beneath (see the styles).
+		 */
+		let cursorNow: BulbCursor = '';
+		function setCursor(cursor: BulbCursor) {
 			if (cursor === cursorNow) return;
 			cursorNow = cursor;
-			document.body.style.cursor = cursor;
-			// The bulb is in front of everything, so its cursor wins over links and buttons beneath.
-			document.body.classList.toggle('over-bulb', cursor !== '');
+			const html = document.documentElement;
+			html.style.cursor = cursor;
+			html.classList.toggle('bulb-cursor', cursor !== '');
 		}
 
 		// Letting go of the bulb over a link or button mustn't click it.
@@ -436,10 +439,17 @@
 			e.stopPropagation();
 		}
 
-		// The pointer only touches the bulb while it's held: hovering does nothing.
+		// The pointer only touches the bulb while it's held: hovering does nothing
+		// but show the open hand.
 		function onPointerMove(e: PointerEvent) {
-			if (begun || !pendant.isGrabbing) return;
-			pendant.movePointer(e.clientX - origin.x, e.clientY - origin.y);
+			if (begun) return;
+			const x = e.clientX - origin.x;
+			const y = e.clientY - origin.y;
+			if (pendant.isGrabbing) {
+				pendant.movePointer(x, y);
+			} else if (e.pointerType === 'mouse') {
+				setCursor(pendant.hitTest(x, y) ? 'grab' : '');
+			}
 		}
 
 		function onPointerDown(e: PointerEvent) {
@@ -452,10 +462,10 @@
 			if (!pendant.hitTest(x, y, slop)) return;
 			e.preventDefault();
 			pendant.startGrab(x, y);
-			setCursor(GRAB_CURSOR);
+			setCursor('grabbing');
 		}
 
-		function onPointerUp() {
+		function onPointerUp(e: PointerEvent) {
 			if (pendant.isGrabbing) {
 				pendant.endGrab();
 				swallowClick = true;
@@ -464,7 +474,11 @@
 			}
 			// Let go of the bulb entirely, so the pointer stops affecting it.
 			pendant.clearPointer();
-			setCursor('');
+			const over =
+				!begun &&
+				e.pointerType === 'mouse' &&
+				pendant.hitTest(e.clientX - origin.x, e.clientY - origin.y);
+			setCursor(over ? 'grab' : '');
 		}
 
 		function onPointerGone() {
@@ -531,7 +545,8 @@
 		z-index: 2;
 	}
 
-	:global(body.over-bulb *) {
+	/* Over the bulb, its cursor (set on the root) wins over whatever's beneath. */
+	:global(html.bulb-cursor *) {
 		cursor: inherit !important;
 	}
 
