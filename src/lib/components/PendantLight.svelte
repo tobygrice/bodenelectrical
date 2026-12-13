@@ -31,11 +31,12 @@
 		 * Something hanging from the ceiling on rods at its ends (the shelf). The
 		 * work lights keep clear of the rods: if it's off to the right, one hangs
 		 * centred over it and its twin is mirrored on the left; if it spans the
-		 * middle, a single one hangs centred within it. If it's under the bulb,
-		 * the pool of light reaches down to it too.
+		 * middle, a single one hangs centred within it.
 		 *
-		 * Whichever of this and the target is under the bulb (on phones, both),
-		 * the cord is kept short enough for the bulb to hang clear above it.
+		 * If it's under the bulb, the cord is kept short enough for the bulb to
+		 * hang clear above it, and the pool of light reaches down to it too. If
+		 * the target is above it under the bulb as well (as on phones), the bulb
+		 * hangs in the gap between them, its cord running down past the target.
 		 */
 		hangOver?: HTMLElement;
 	}
@@ -121,13 +122,21 @@
 		function layoutFor(w: number, h: number): PendantLayout {
 			const r = clamp(Math.min(w, h) * 0.026, 14, 32);
 			const bulbOffset = BULB.glassCentre * r;
-			// Hang the bulb clear above anything right under the cord (on phones, the logo).
-			const clearance = clamp(h * 0.04, 20, 48);
-			const room = [target, hangOver].flatMap((el) => {
-				const box = el?.getBoundingClientRect();
-				return box && underCord(box, w) ? [box.top - clearance - bulbOffset - r] : [];
-			});
-			const cordLength = Math.max(90, Math.min(clamp(h * 0.4, 90, 560), ...room));
+			/** From the end of the cord to the bottom of the glass. */
+			const bulbLength = bulbOffset + r;
+			let cordLength = clamp(h * 0.4, 90, 560);
+			const shelf = hangOver?.getBoundingClientRect();
+			if (shelf && underCord(shelf, w)) {
+				const above = target?.getBoundingClientRect();
+				if (above && underCord(above, w) && above.bottom < shelf.top) {
+					// Centred in the gap between the target and the shelf (on phones, the logo and menu).
+					cordLength = (above.bottom + shelf.top - bulbLength) / 2;
+				} else {
+					const clearance = clamp(h * 0.04, 20, 48);
+					cordLength = Math.min(cordLength, shelf.top - clearance - bulbLength);
+				}
+				cordLength = Math.max(90, cordLength);
+			}
 			return {
 				anchorX: w / 2,
 				anchorY: 0,

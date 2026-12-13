@@ -366,9 +366,10 @@
 
 	/*
 	 * Phones held upright: there's no room beside the cord, so everything
-	 * lines up in one centred column. The logo goes up top, with the bulb
-	 * hanging just above it (see the cord length in PendantLight.svelte); the
-	 * menu and the button stay at the bottom, where thumbs can reach them.
+	 * lines up in one centred column. The logo goes up top, and the menu and
+	 * the button stay at the bottom, where thumbs can reach them. The bulb
+	 * hangs in between, its cord running down past the logo (see the cord
+	 * length in PendantLight.svelte).
 	 */
 	@media (max-width: 40rem) and (orientation: portrait) {
 		.layout {
@@ -380,15 +381,12 @@
 			display: contents;
 		}
 
-		/*
-		 * The logo, stacked: the emblem right under the bulb, the name beneath.
-		 * Low enough to leave the bulb room above.
-		 */
+		/* The logo, stacked: the emblem on top, the name beneath. Clear of the work light. */
 		.brand-wrap {
 			order: -1;
 			align-self: center;
 			width: min(72%, 16rem);
-			margin-top: calc(clamp(12rem, 30vh, 18rem) - var(--edge));
+			margin-top: calc(clamp(5.5rem, 15vh, 8.5rem) - var(--edge));
 		}
 
 		.brand {
