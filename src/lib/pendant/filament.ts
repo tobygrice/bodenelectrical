@@ -1,6 +1,7 @@
 /**
  * Incandescent filament model. Electrical power follows scripted keyframes
- * (the switch-on flicker, an occasional loose-connection twitch, knocks), and
+ * (the switch-on flicker, frequent loose-connection twitches, the odd near
+ * blackout, knocks), and
  * the filament's temperature lags behind it. Light output and colour follow
  * the temperature, so a brief flicker glows orange instead of snapping on.
  */
@@ -24,18 +25,9 @@ const SWITCH_ON: Burst = [
 
 const GENTLE_ON: Burst = [[0.25, 1]];
 
-const TWITCHES: Burst[] = [
-	[
-		[0, 0.62],
-		[0.05, 1]
-	],
-	[
-		[0, 0.5],
-		[0.04, 1],
-		[0.13, 0.72],
-		[0.17, 1]
-	]
-];
+/** Seconds between twitches, and between near-blackouts. */
+const TWITCH_EVERY = [2.5, 8] as const;
+const BLACKOUT_EVERY = [15, 40] as const;
 
 /** Thermal time constants, seconds. */
 const HEAT_TIME = 0.045;
@@ -55,6 +47,7 @@ export class Filament {
 	private time = 0;
 	private queue: [number, number][] = [];
 	private nextTwitch = Infinity;
+	private nextBlackout = Infinity;
 	private lastJolt = -Infinity;
 	private gentle: boolean;
 
@@ -66,7 +59,10 @@ export class Filament {
 	switchOn() {
 		this.queue = [];
 		this.schedule(this.gentle ? GENTLE_ON : SWITCH_ON);
-		if (!this.gentle) this.nextTwitch = this.time + 6 + twitchInterval();
+		if (!this.gentle) {
+			this.nextTwitch = this.time + 2 + between(TWITCH_EVERY);
+			this.nextBlackout = this.time + 8 + between([0, 12]);
+		}
 	}
 
 	/** The bulb took a knock; maybe flicker. `strength` is 0..1. */
@@ -86,11 +82,19 @@ export class Filament {
 	update(dt: number) {
 		this.time += dt;
 
-		if (this.time >= this.nextTwitch) {
-			if (!this.queue.length && this.power === 1) {
-				this.schedule(TWITCHES[Math.floor(Math.random() * TWITCHES.length)]);
+		// Flickers only start from steady light, so they never pile up.
+		const idle = !this.queue.length && this.power === 1;
+		if (this.time >= this.nextBlackout) {
+			if (idle) {
+				this.schedule(blackout());
+				this.nextBlackout = this.time + between(BLACKOUT_EVERY);
+				this.nextTwitch = Math.max(this.nextTwitch, this.time + 3);
+			} else {
+				this.nextBlackout = this.time + 1;
 			}
-			this.nextTwitch = this.time + twitchInterval();
+		} else if (this.time >= this.nextTwitch) {
+			if (idle) this.schedule(twitch());
+			this.nextTwitch = this.time + between(TWITCH_EVERY);
 		}
 
 		while (this.queue.length && this.queue[0][0] <= this.time) {
@@ -124,8 +128,51 @@ export class Filament {
 	}
 }
 
-function twitchInterval() {
-	return 12 + Math.random() * 20;
+/** One to three quick dips in power. */
+function twitch(): Burst {
+	const burst: [number, number][] = [];
+	const dips = 1 + Math.floor(Math.random() * 3);
+	let at = 0;
+	for (let i = 0; i < dips; i++) {
+		const length = between([0.03, 0.08]);
+		burst.push([at, between([0.35, 0.8])], [at + length, 1]);
+		at += length + between([0.04, 0.16]);
+	}
+	return burst;
+}
+
+/**
+ * The connection nearly fails: the light sputters down to a dull orange glow,
+ * hangs there for a moment with a feeble stutter or two, then fights its way back.
+ */
+function blackout(): Burst {
+	const low = between([0.1, 0.22]);
+	const hold = between([0.35, 0.9]);
+	const burst: [number, number][] = [
+		[0, 0.4],
+		[0.05, 1],
+		[0.12, 0.25],
+		[0.18, 0.8],
+		[0.24, low]
+	];
+	let at = 0.24 + between([0.1, 0.2]);
+	while (at < 0.24 + hold - 0.1) {
+		burst.push([at, low + between([0.08, 0.25])], [at + 0.04, low]);
+		at += between([0.12, 0.3]);
+	}
+	at = 0.24 + hold;
+	burst.push(
+		[at, 0.7],
+		[at + 0.05, 0.15],
+		[at + 0.14, 1],
+		[at + 0.2, 0.55],
+		[at + 0.25, 1]
+	);
+	return burst;
+}
+
+function between([min, max]: readonly [number, number]) {
+	return min + Math.random() * (max - min);
 }
 
 function smoothstep(a: number, b: number, v: number) {
