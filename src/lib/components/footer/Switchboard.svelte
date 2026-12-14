@@ -5,8 +5,6 @@
 	the phone, each labelled on the strip under it; hover over one and its
 	switch flips. Then the safety switch, which isn't labelled with what it
 	does, for people to find out: it trips the work lights out, and back on.
-	In the dark, there's a torch to find it again by, on the mouse (see
-	PendantLight.svelte); on a touch screen, with no mouse, it glows instead.
 -->
 <script lang="ts">
 	import quote from '$content/quote';
@@ -21,32 +19,6 @@
 		event.preventDefault();
 		goToQuote({ typing: true });
 	}
-
-	let wall = $state<HTMLElement>();
-	let rcd = $state<HTMLElement>();
-	/** Where the safety switch is on the wall, for its glow. */
-	let glowAt = $state<{ x: number; y: number }>();
-
-	/*
-	 * The glow's part of the page, outside the enclosure (whose container
-	 * keeps anything in it under the dark: see .glow), so it scrolls along
-	 * with the switch as smoothly as the page does. It only needs placing
-	 * again when the layout changes.
-	 */
-	$effect(() => {
-		if (!wall || !rcd) return;
-		const [on, of] = [wall, rcd];
-		const place = () => {
-			const w = on.getBoundingClientRect();
-			const b = of.getBoundingClientRect();
-			glowAt = { x: b.left + b.width / 2 - w.left, y: b.top + b.height / 2 - w.top };
-		};
-		place();
-		const observer = new ResizeObserver(place);
-		observer.observe(on);
-		document.fonts?.ready.then(place);
-		return () => observer.disconnect();
-	});
 </script>
 
 {#snippet breaker(rating: string, main = false)}
@@ -56,7 +28,7 @@
 	</span>
 {/snippet}
 
-<section class="wall" id="contact" aria-labelledby="contact-title" bind:this={wall}>
+<section class="wall" id="contact" aria-labelledby="contact-title">
 	<h2 class="visually-hidden" id="contact-title">Contact</h2>
 
 	<div class="enclosure">
@@ -112,8 +84,9 @@
 							type="button"
 							aria-pressed={!mains.live}
 							onclick={() => (mains.live = !mains.live)}
+							bind:this={mains.breaker}
 						>
-							<span class="breaker rcd" aria-hidden="true" bind:this={rcd}>
+							<span class="breaker rcd" aria-hidden="true">
 								<span class="toggle"></span>
 								<span class="test">T</span>
 								<span class="rating">30mA</span>
@@ -130,82 +103,12 @@
 			</nav>
 		</div>
 	</div>
-
-	{#if glowAt}
-		<span
-			class="glow"
-			class:on={!mains.live}
-			style:left="{glowAt.x}px"
-			style:top="{glowAt.y}px"
-			aria-hidden="true"
-		></span>
-	{/if}
 </section>
 
 <style>
 	.wall {
-		position: relative;
 		padding: clamp(4rem, 12vh, 8rem) var(--edge) clamp(3rem, 9vh, 5.5rem);
 		background: var(--wall);
-	}
-
-	/*
-	 * With the lights out on a touch screen, the safety switch glows, so it
-	 * can be found again (with a mouse, there's a torch instead: see
-	 * PendantLight.svelte). Over the dark (the light map, z 1) and screened
-	 * on, like the logo's glow, brighter as the room gets darker, and
-	 * breathing gently. Not in the enclosure: its container would hold it
-	 * under the dark.
-	 */
-	.glow {
-		position: absolute;
-		z-index: 2;
-		width: 16rem;
-		height: 16rem;
-		translate: -50% -50%;
-		pointer-events: none;
-		mix-blend-mode: screen;
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			opacity 0.4s,
-			visibility 0s 0.4s;
-	}
-
-	.glow::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: 50%;
-		background: radial-gradient(
-			closest-side,
-			rgb(255 244 219 / 0.6),
-			rgb(255 238 205 / 0.32) 22%,
-			rgb(255 232 190 / 0.12) 50%,
-			rgb(255 228 180 / 0.04) 75%,
-			transparent
-		);
-		animation: breathe 2.8s ease-in-out infinite;
-	}
-
-	@keyframes breathe {
-		50% {
-			opacity: 0.65;
-		}
-	}
-
-	@media (hover: none) {
-		.glow.on {
-			visibility: visible;
-			opacity: calc(1 - var(--daylight, 1));
-			transition: opacity 0.4s;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.glow::before {
-			animation: none;
-		}
 	}
 
 	/* Powder-coated steel, screwed to the wall at its corners. */

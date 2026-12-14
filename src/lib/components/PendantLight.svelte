@@ -10,6 +10,7 @@
 		drawFixture,
 		drawLightMap,
 		drawTorch,
+		torchBackground,
 		overheadFixtures,
 		panelLayout,
 		wallLight,
@@ -77,6 +78,8 @@
 
 	let lightCanvas: HTMLCanvasElement;
 	let fixtureCanvas: HTMLCanvasElement;
+	/** The dark, with the torch on the safety switch, on the page itself (see handOver). */
+	let darkRoom: HTMLElement;
 	/* Safari's bars take their colours from these (see .bar-tint). */
 	let barTop = $state<HTMLElement>();
 	let barBottom = $state<HTMLElement>();
@@ -293,6 +296,7 @@
 			dirty = true;
 			edgesStale = true;
 			render();
+			if (handedOver) placeDarkRoom();
 			// Read the edges once it's all come to rest (see frame()), or now, if it has.
 			if (!running) sampleEdges(true);
 		}
@@ -339,7 +343,7 @@
 			const tubes = overhead.tubes;
 			const moving = pendant.isGrabbing || pendant.speed > 0.2 || panels.moving;
 			// With the lights out, a torch in hand: brighter as the room gets darker.
-			const aim = torchOn ? torchAim() : null;
+			const aim = torchOn && !handedOver ? torchAim() : null;
 			const torch = aim ? 1 - daylight : 0;
 			const changed =
 				Math.abs(luminance - drawnLuminance) > 1e-4 ||
@@ -487,6 +491,8 @@
 			if (steady && panels.settled && (pendant.gone || reducedMotion || removed)) {
 				cancelAnimationFrame(raf);
 				running = false;
+				// Out, on a touch screen: the page takes over the dark, torch and all.
+				if (tripped && overhead.out && touch) handOver();
 				// Where the light's come to rest, exactly.
 				sampleEdges(true);
 			}
@@ -526,18 +532,22 @@
 		/** Where the mouse is, in the room, if it's over the window. */
 		let pointer: { x: number; y: number } | null = null;
 		/**
-		 * A touch screen, with no mouse: there's no pointer for a torch to
-		 * follow, so the safety switch glows instead (see Switchboard.svelte).
+		 * Whether there's no mouse (a touch screen, going by the last touch, or
+		 * by the screen if there hasn't been one): then the torch can't follow
+		 * the pointer, so it stays on the safety switch.
 		 */
-		const touchScreen = matchMedia('(hover: none)');
+		let touch = matchMedia('(hover: none)').matches;
 
 		function torchRadius() {
 			return clamp(Math.min(width, height) * 0.2, 110, 240);
 		}
 
-		/** Where the torch is shining, in the room: wherever the mouse is. */
+		/** Where the torch is shining, in the room: on the mouse, or the safety switch. */
 		function torchAim() {
-			return touchScreen.matches ? null : pointer;
+			if (!touch) return pointer;
+			if (!mains.breaker) return null;
+			const box = boxOf(mains.breaker);
+			return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 		}
 
 		/** Redraw the torch where it's aimed now, if it's out. */
@@ -547,8 +557,68 @@
 			wake();
 		}
 
-		/** The pointer's moved (or gone): the torch follows it. */
-		function aimTorch(at: { x: number; y: number } | null) {
+		/*
+		 * On a touch screen the torch stays on the safety switch, which scrolls
+		 * with the page. Redrawn on the light map, which is fixed to the window,
+		 * it can only catch up a frame or more after each bit of scrolling (on
+		 * iPhones, well after), so it jumps about. So once the lights are out
+		 * and everything's still, the dark's handed over to a layer on the page
+		 * itself (.dark-room): the same light (see torchBackground), but
+		 * scrolling with everything else, as smoothly as the page does. The
+		 * light map takes it back when the lights come on again (or a mouse
+		 * turns up, for the torch to follow).
+		 */
+		let handedOver = false;
+		let darkRoomLight = '';
+
+		function handOver() {
+			if (handedOver || !mains.breaker) return;
+			handedOver = true;
+			placeDarkRoom();
+			lightCanvas.style.visibility = 'hidden';
+			// Hidden, the light map's still read for Safari's bars (see sampleEdges): without the torch.
+			dirty = true;
+			edgesStale = true;
+			render();
+		}
+
+		function takeBack() {
+			if (!handedOver) return;
+			handedOver = false;
+			// The torch back on the light map before it's shown, so there's no gap.
+			dirty = true;
+			render();
+			lightCanvas.style.visibility = '';
+			darkRoom.style.display = 'none';
+			wake();
+		}
+
+		/** The torch on the switch, in the page; and the dark as tall as the page. */
+		function placeDarkRoom() {
+			if (!mains.breaker) return;
+			const box = mains.breaker.getBoundingClientRect();
+			const x = (box.left + box.right) / 2 + scrollX;
+			const y = (box.top + box.bottom) / 2 + scrollY;
+			const background = torchBackground(x, y, torchRadius(), light.ambient);
+			if (background !== darkRoomLight) {
+				darkRoomLight = background;
+				darkRoom.style.background = background;
+			}
+			// Measured without it, so it can't make the page any taller than it is.
+			darkRoom.style.display = 'none';
+			darkRoom.style.height = `${document.documentElement.scrollHeight}px`;
+			darkRoom.style.display = 'block';
+		}
+
+		/** The pointer's moved (or gone): a mouse's torch follows it. */
+		function aimTorch(e: PointerEvent | null, at: { x: number; y: number } | null) {
+			const wasTouch = touch;
+			if (e) touch = e.pointerType === 'touch';
+			if (!touch) takeBack();
+			if (touch) {
+				if (wasTouch !== touch) reaimTorch();
+				return;
+			}
 			pointer = at;
 			reaimTorch();
 		}
@@ -561,6 +631,7 @@
 			if (!struck || tripped === !live) return;
 			tripped = !live;
 			if (!live) torchOn = true;
+			if (live) takeBack();
 			if (live) overhead.switchOn();
 			else overhead.switchOff();
 			wake();
@@ -606,7 +677,7 @@
 		function onPointerMove(e: PointerEvent) {
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
-			aimTorch({ x, y });
+			aimTorch(e, { x, y });
 			if (begun) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(x, y);
@@ -619,7 +690,7 @@
 			swallowClick = false;
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
-			aimTorch({ x, y });
+			aimTorch(e, { x, y });
 			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
@@ -649,7 +720,7 @@
 			pendant.clearPointer();
 			setCursor('');
 			// A mouse leaving the window takes its torch with it.
-			if (!(e instanceof PointerEvent && e.pointerType === 'touch')) aimTorch(null);
+			if (!(e instanceof PointerEvent && e.pointerType === 'touch')) aimTorch(null, null);
 		}
 
 		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
@@ -665,6 +736,9 @@
 					tintBars();
 				});
 			}
+			// The safety switch moves with the page, and a torch on it with it
+			// (unless the page has the dark: then it's there already).
+			if (touch && !handedOver) reaimTorch();
 			if (reshading || !begun) return;
 			reshading = true;
 			requestAnimationFrame(() => {
@@ -751,6 +825,7 @@
 
 <canvas class="light-map" bind:this={lightCanvas} aria-hidden="true"></canvas>
 <canvas class="fixture" bind:this={fixtureCanvas} aria-hidden="true"></canvas>
+<div class="dark-room" bind:this={darkRoom} aria-hidden="true"></div>
 <div class="bar-tint top" bind:this={barTop} aria-hidden="true"></div>
 <div class="bar-tint bottom" bind:this={barBottom} aria-hidden="true"></div>
 
@@ -803,6 +878,21 @@
 	}
 
 	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */
+	/*
+	 * The dark, on the page instead (see handOver): over it like the light
+	 * map, but from the top of the page down, scrolling with it.
+	 */
+	.dark-room {
+		display: none;
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		left: 0;
+		width: 100%;
+		mix-blend-mode: multiply;
+		pointer-events: none;
+	}
+
 	.light-map {
 		z-index: 1;
 		mix-blend-mode: multiply;

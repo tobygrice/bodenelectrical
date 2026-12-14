@@ -88,6 +88,16 @@ export function drawLightMap(
 
 /** A torch's slightly warm white. */
 const TORCH = [1, 0.96, 0.86] as const;
+/** Its beam: how strong it is (alpha) out from the middle, as a fraction of its radius. */
+const BEAM: readonly (readonly [number, number])[] = [
+	[0, 0.9],
+	[0.35, 0.8],
+	[0.6, 0.35],
+	[0.78, 0.12],
+	[1, 0]
+];
+/** And its fainter spill around it: even out to `from`, fading to nothing at `to` (fractions of the radius). */
+const SPILL = { from: 0.5, to: 2.2, alpha: 0.08 };
 
 /**
  * A torch's beam on the wall, at (x, y), CSS px, `radius` across: a bright
@@ -105,20 +115,44 @@ export function drawTorch(
 	const [r, g, b] = TORCH;
 	ctx.globalCompositeOperation = 'lighter';
 	const beam = ctx.createRadialGradient(x, y, 0, x, y, radius);
-	beam.addColorStop(0, rgba(r, g, b, 0.9 * strength));
-	beam.addColorStop(0.35, rgba(r, g, b, 0.8 * strength));
-	beam.addColorStop(0.6, rgba(r, g, b, 0.35 * strength));
-	beam.addColorStop(0.78, rgba(r, g, b, 0.12 * strength));
-	beam.addColorStop(1, rgba(r, g, b, 0));
+	for (const [at, alpha] of BEAM) beam.addColorStop(at, rgba(r, g, b, alpha * strength));
 	ctx.fillStyle = beam;
 	ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-	const spill = radius * 2.2;
-	const halo = ctx.createRadialGradient(x, y, radius * 0.5, x, y, spill);
-	halo.addColorStop(0, rgba(r, g, b, 0.08 * strength));
+	const spill = radius * SPILL.to;
+	const halo = ctx.createRadialGradient(x, y, radius * SPILL.from, x, y, spill);
+	halo.addColorStop(0, rgba(r, g, b, SPILL.alpha * strength));
 	halo.addColorStop(1, rgba(r, g, b, 0));
 	ctx.fillStyle = halo;
 	ctx.fillRect(x - spill, y - spill, spill * 2, spill * 2);
 	ctx.globalCompositeOperation = 'source-over';
+}
+
+/**
+ * The light map in the dark, with the torch at full strength (as
+ * `drawLightMap` then `drawTorch` draw it, with no other light), as a CSS
+ * background: the ambient light, with the torch at (x, y), CSS px. The beam
+ * and spill both change in straight lines between their stops, so a stop at
+ * each of those, added up, matches the canvas exactly.
+ */
+export function torchBackground(x: number, y: number, radius: number, ambient: number) {
+	const base = [ambient * 0.9, ambient, ambient * 1.3];
+	const beam = (t: number) => {
+		for (let i = 1; i < BEAM.length; i++) {
+			const [t0, a0] = BEAM[i - 1];
+			const [t1, a1] = BEAM[i];
+			if (t <= t1) return a0 + ((t - t0) / (t1 - t0)) * (a1 - a0);
+		}
+		return 0;
+	};
+	const spill = (t: number) =>
+		t <= SPILL.from ? SPILL.alpha : t >= SPILL.to ? 0 : (SPILL.alpha * (SPILL.to - t)) / (SPILL.to - SPILL.from);
+	const at = [...new Set([...BEAM.map(([t]) => t), SPILL.from, SPILL.to])].sort((a, b) => a - b);
+	const colour = (t: number) => {
+		const added = beam(t) + spill(t);
+		return `rgb(${base.map((c, i) => to255(c + TORCH[i] * added)).join(' ')})`;
+	};
+	const stops = at.map((t) => `${colour(t)} ${(t * radius).toFixed(1)}px`);
+	return `radial-gradient(circle ${(SPILL.to * radius).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${stops.join(', ')}) ${colour(SPILL.to)}`;
 }
 
 /** Cool white of fluorescent tubes, against the bulb's warm light. */
