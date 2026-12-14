@@ -202,7 +202,8 @@
 	});
 </script>
 
-<div class="floor">
+<!-- Its colour along the front edge, under full light: for Safari's toolbar (see PendantLight.svelte). -->
+<div class="floor" data-surface="#0b0f1a">
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>
 	<div class="small-print">
 		<p>&copy; {year} {site.name}</p>
@@ -245,7 +246,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0.3rem 2rem;
-		padding: 0 var(--edge) clamp(1rem, 3vh, 1.6rem);
+		padding: 0 var(--edge) calc(clamp(1rem, 3vh, 1.6rem) + env(safe-area-inset-bottom, 0px));
 		color: #8d9ab2;
 		font: 500 0.78rem / 1.5 var(--font-body);
 		letter-spacing: 0.01em;

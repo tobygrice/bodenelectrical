@@ -362,7 +362,10 @@
 		max-width: none;
 		max-height: none;
 		margin: 0;
-		padding: clamp(1rem, 3vw, 3rem);
+		/* Clear of a phone's notch and rounded corners, too. */
+		--pad: clamp(1rem, 3vw, 3rem);
+		padding: max(var(--pad), env(safe-area-inset-top, 0px)) max(var(--pad), env(safe-area-inset-right, 0px))
+			max(var(--pad), env(safe-area-inset-bottom, 0px)) max(var(--pad), env(safe-area-inset-left, 0px));
 		border: 0;
 		background: none;
 		overflow: hidden;

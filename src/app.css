@@ -12,8 +12,16 @@ body {
 
 /* Shared by the whole site. Everything else lives with the component it styles. */
 :root {
-	/* How far everything keeps in from the edges of the window. */
-	--edge: clamp(1.25rem, 4.5vw, 4.5rem);
+	/*
+	 * How far everything keeps in from the edges of the window, and clear of
+	 * a phone's notch when it's held sideways (the page runs right out to the
+	 * screen's edges: see viewport-fit in app.html).
+	 */
+	--edge: max(
+		clamp(1.25rem, 4.5vw, 4.5rem),
+		env(safe-area-inset-left, 0px),
+		env(safe-area-inset-right, 0px)
+	);
 	/* The wall's colour under full light; the light map (see PendantLight.svelte) darkens it. */
 	--wall: #071a48;
 	/* Headings and labels: Archivo, a sturdy grotesque, set wide for labels like the logo's. */

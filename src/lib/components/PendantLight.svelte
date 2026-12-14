@@ -164,6 +164,61 @@
 		let measuredCasters: HTMLElement[] | undefined;
 		let measuredHangOver: HTMLElement | undefined;
 
+		/*
+		 * The light at the top and bottom edges of the window (0..255 per
+		 * channel), read off the light map, for tinting Safari's bars to match
+		 * (see .bar-tint). Starts as the dark, unlit room.
+		 */
+		const edgeLight = { top: [10, 11, 15], bottom: [10, 11, 15] };
+		const wall = hexColour(getComputedStyle(document.documentElement).getPropertyValue('--wall')) ?? [7, 26, 72];
+		const tints = { top: '', bottom: '' };
+		let sampledAt = -Infinity;
+
+		/** Read the light map's edges (a few times a second while it's changing, or `now`). */
+		function sampleEdges(now = false) {
+			const t = performance.now();
+			if (!now && t - sampledAt < 100) return;
+			sampledAt = t;
+			const w = lightCanvas.width;
+			const h = lightCanvas.height;
+			if (!w || !h) return;
+			const x = Math.floor(w / 2);
+			edgeLight.top = Array.from(lightCtx!.getImageData(x, 0, 1, 1).data.subarray(0, 3));
+			edgeLight.bottom = Array.from(lightCtx!.getImageData(x, h - 1, 1, 1).data.subarray(0, 3));
+			tintBars();
+		}
+
+		const grainLayer = document.querySelector<HTMLElement>('.grain');
+
+		/**
+		 * Each bar takes the colour of what's at that edge of the window (the
+		 * wall, or the floor), as lit there, under the page's film grain.
+		 */
+		function tintBars() {
+			const grain = grainLayer ? GRAIN.cover * Number(getComputedStyle(grainLayer).opacity) : 0;
+			for (const edge of ['top', 'bottom'] as const) {
+				const y = origin.y + (edge === 'top' ? 1 : height - 1);
+				const base = surfaceAt(y) ?? wall;
+				const lit = base.map((c, i) => {
+					const shade = (c * edgeLight[edge][i]) / 255;
+					return Math.round(shade + grain * (GRAIN.tone - shade));
+				});
+				const value = `rgb(${lit.join(' ')})`;
+				if (value === tints[edge]) continue;
+				tints[edge] = value;
+				document.documentElement.style.setProperty(`--bar-${edge}`, value);
+			}
+		}
+
+		/** The colour, under full light, of anything at this height on screen that isn't the wall (marked `data-surface`). */
+		function surfaceAt(y: number) {
+			for (const el of document.querySelectorAll<HTMLElement>('[data-surface]')) {
+				const box = el.getBoundingClientRect();
+				if (box.top <= y && box.bottom > y) return hexColour(el.dataset.surface ?? '');
+			}
+			return null;
+		}
+
 		let rawDpr = window.devicePixelRatio || 1;
 		let dpr = Math.min(rawDpr, 2);
 		const pendant = new Pendant(layoutFor(width, height), reducedMotion ? 0 : 0.1);
@@ -222,6 +277,7 @@
 			// Resizing wipes the canvases, so repaint straight away rather than flash.
 			dirty = true;
 			render();
+			sampleEdges(true);
 		}
 
 		/** Whether a box is right under the cord. */
@@ -299,6 +355,7 @@
 			drawFixture(fixtureCtx!, pendant, light, model, dpr, pose, tubes, opacity);
 
 			root.style.setProperty('--daylight', daylight.toFixed(3));
+			sampleEdges();
 		}
 
 		/**
@@ -412,6 +469,8 @@
 			if (steady && panels.settled && (pendant.gone || reducedMotion || removed)) {
 				cancelAnimationFrame(raf);
 				running = false;
+				// Where the light's come to rest, exactly.
+				sampleEdges(true);
 			}
 		}
 
@@ -588,6 +647,8 @@
 		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
 		let reshading = false;
 		function onScroll() {
+			// The floor might have come up to the bottom of the window, or gone.
+			tintBars();
 			// The safety switch moves with the page, and a torch on it with it.
 			if (touch) reaimTorch();
 			if (reshading || !begun) return;
@@ -657,6 +718,18 @@
 		power?.(mains.live);
 	});
 
+	/**
+	 * The film grain over the page (.grain, in +page.svelte), on average: it
+	 * covers about half of each pixel, in a light grey. Measured off the noise.
+	 */
+	const GRAIN = { cover: 0.5, tone: 187 };
+
+	/** `#rrggbb` as [r, g, b], 0..255. */
+	function hexColour(hex: string) {
+		const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
+		return match ? [1, 2, 3].map((i) => parseInt(match[i], 16)) : null;
+	}
+
 	function clamp(v: number, min: number, max: number) {
 		return Math.min(Math.max(v, min), max);
 	}
@@ -664,6 +737,8 @@
 
 <canvas class="light-map" bind:this={lightCanvas} aria-hidden="true"></canvas>
 <canvas class="fixture" bind:this={fixtureCanvas} aria-hidden="true"></canvas>
+<div class="bar-tint top" aria-hidden="true"></div>
+<div class="bar-tint bottom" aria-hidden="true"></div>
 
 <style>
 	.fixture {
@@ -681,6 +756,36 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
+	}
+
+	/*
+	 * iOS Safari (from 26) shows nothing of the page under its status bar or
+	 * its floating toolbar, fixed or not, so the light map can't reach there.
+	 * Instead it fills each with the colour of whatever's fixed at the middle
+	 * of that edge, on top: these. They paint nothing themselves (it's all
+	 * padding, and the background stops short of it), but their colour is the
+	 * page's as lit at that edge, kept up to date by the script. Anywhere
+	 * else, they're invisible.
+	 */
+	.bar-tint {
+		position: fixed;
+		z-index: 5;
+		left: 0;
+		right: 0;
+		height: 0;
+		padding-top: 16px;
+		background-clip: content-box;
+		pointer-events: none;
+	}
+
+	.top {
+		top: 0;
+		background-color: var(--bar-top, rgb(5 6 9));
+	}
+
+	.bottom {
+		bottom: 0;
+		background-color: var(--bar-bottom, rgb(5 6 9));
 	}
 
 	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */

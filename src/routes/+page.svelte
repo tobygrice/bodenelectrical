@@ -66,7 +66,7 @@
 	<meta name="description" content={site.description} />
 	<meta name="theme-color" content="#00112e" />
 	<!-- Without the script there's no bulb, so leave the lights on. -->
-	<noscript><style>.light-map { display: none; }</style></noscript>
+	<noscript><style>.light-map, .bar-tint { display: none; }</style></noscript>
 </svelte:head>
 
 <Landing {working} onstart={getToWork} bind:room bind:brand bind:shelf bind:callSign bind:cta />
