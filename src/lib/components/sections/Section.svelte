@@ -49,6 +49,14 @@
 		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 var(--font-body);
 	}
 
+	/*
+	 * Straight on from another section, which leaves room enough below itself.
+	 * (That one's another instance of this component, so Svelte can't see it.)
+	 */
+	:global(.section) + .section {
+		padding-top: clamp(2.25rem, 7vh, 4.5rem);
+	}
+
 	.inner {
 		display: grid;
 		gap: var(--gutter);
