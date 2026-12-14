@@ -1,33 +1,45 @@
 /**
- * Incandescent filament model. Electrical power follows scripted keyframes
- * (the switch-on flicker, frequent loose-connection twitches, the odd near
- * blackout, knocks), and
+ * Incandescent filament model, on a bad connection. Electrical power follows
+ * scripted keyframes (a struggle to switch on, then frequent loose-connection
+ * twitches, sags where it drains to half and wavers there, regular near
+ * blackouts, knocks), and
  * the filament's temperature lags behind it. Light output and colour follow
  * the temperature, so a brief flicker glows orange instead of snapping on.
  */
 
 type Burst = ReadonlyArray<readonly [at: number, power: number]>;
 
-/** A struggling connection that catches after a second or so. */
+/**
+ * A struggling connection that catches after a couple of seconds.
+ *
+ * Flicker can bring on seizures, so it never flashes more than three times
+ * in any one second, by WCAG's measure (2.3.1: a flash is the light dropping
+ * and coming back by a tenth of full brightness or more), counting the bulb's
+ * own brightness, as it lights the whole screen. So no burst here comes
+ * faster than that, and there's a quiet spell after each (QUIET).
+ */
 const SWITCH_ON: Burst = [
 	[0.55, 1],
-	[0.6, 0],
-	[0.8, 0.75],
-	[0.84, 0],
-	[1.06, 1],
-	[1.13, 0.2],
-	[1.19, 1],
-	[1.25, 0.05],
-	[1.52, 1],
-	[1.58, 0.5],
-	[1.63, 1]
+	[0.62, 0],
+	[0.9, 0.75],
+	[0.95, 0],
+	[1.3, 1],
+	[1.4, 0.2],
+	[1.5, 1],
+	[1.58, 0.05],
+	[2.0, 1],
+	[2.1, 0.5],
+	[2.2, 1]
 ];
 
 const GENTLE_ON: Burst = [[0.25, 1]];
 
-/** Seconds between twitches, and between near-blackouts. */
-const TWITCH_EVERY = [2.5, 8] as const;
-const BLACKOUT_EVERY = [15, 40] as const;
+/** Seconds between twitches, sags and near-blackouts. */
+const TWITCH_EVERY = [2, 4] as const;
+const SAG_EVERY = [5, 10] as const;
+const BLACKOUT_EVERY = [9, 20] as const;
+/** Seconds of steady light after any flicker, before the next can start. */
+const QUIET = 1;
 
 /** Thermal time constants, seconds. */
 const HEAT_TIME = 0.045;
@@ -47,8 +59,11 @@ export class Filament {
 	private time = 0;
 	private queue: [number, number][] = [];
 	private nextTwitch = Infinity;
+	private nextSag = Infinity;
 	private nextBlackout = Infinity;
 	private lastJolt = -Infinity;
+	/** When the last flicker scheduled ends. */
+	private busyUntil = -Infinity;
 	private gentle: boolean;
 
 	/** `gentle` swaps flicker for a smooth fade, for reduced-motion users. */
@@ -60,8 +75,9 @@ export class Filament {
 		this.queue = [];
 		this.schedule(this.gentle ? GENTLE_ON : SWITCH_ON);
 		if (!this.gentle) {
-			this.nextTwitch = this.time + 2 + between(TWITCH_EVERY);
-			this.nextBlackout = this.time + 8 + between([0, 12]);
+			this.nextTwitch = this.time + 3 + between(TWITCH_EVERY);
+			this.nextSag = this.time + 4 + between(SAG_EVERY);
+			this.nextBlackout = this.time + 6 + between([0, 5]);
 		}
 	}
 
@@ -70,28 +86,27 @@ export class Filament {
 		this.queue = [];
 		this.power = 0;
 		this.nextTwitch = Infinity;
+		this.nextSag = Infinity;
 		this.nextBlackout = Infinity;
 	}
 
 	/** The bulb took a knock; maybe flicker. `strength` is 0..1. */
 	jolt(strength: number) {
 		if (this.gentle || this.queue.length || this.power < 1) return;
-		if (this.time - this.lastJolt < 0.6) return;
+		if (this.time - this.lastJolt < QUIET || this.time < this.busyUntil + QUIET / 2) return;
 		this.lastJolt = this.time;
 		const s = Math.min(Math.max(strength, 0), 1);
 		this.schedule([
-			[0, 1 - 0.85 * s],
-			[0.035, 1],
-			[0.07 + 0.04 * s, 1 - 0.6 * s],
-			[0.1 + 0.05 * s, 1]
+			[0, 1 - 0.7 * s],
+			[0.06, 1]
 		]);
 	}
 
 	update(dt: number) {
 		this.time += dt;
 
-		// Flickers only start from steady light, so they never pile up.
-		const idle = !this.queue.length && this.power === 1;
+		// Flickers only start from steady light, after a quiet spell, so they never pile up.
+		const idle = !this.queue.length && this.power === 1 && this.time >= this.busyUntil + QUIET;
 		if (this.time >= this.nextBlackout) {
 			if (idle) {
 				this.schedule(blackout());
@@ -99,6 +114,14 @@ export class Filament {
 				this.nextTwitch = Math.max(this.nextTwitch, this.time + 3);
 			} else {
 				this.nextBlackout = this.time + 1;
+			}
+		} else if (this.time >= this.nextSag) {
+			if (idle) {
+				this.schedule(sag());
+				this.nextSag = this.time + between(SAG_EVERY);
+				this.nextTwitch = Math.max(this.nextTwitch, this.time + 1.5);
+			} else {
+				this.nextSag = this.time + 0.5;
 			}
 		} else if (this.time >= this.nextTwitch) {
 			if (idle) this.schedule(twitch());
@@ -131,20 +154,23 @@ export class Filament {
 	}
 
 	private schedule(burst: Burst) {
-		for (const [at, power] of burst) this.queue.push([this.time + at, power]);
+		for (const [at, power] of burst) {
+			this.queue.push([this.time + at, power]);
+			this.busyUntil = Math.max(this.busyUntil, this.time + at);
+		}
 		this.queue.sort((a, b) => a[0] - b[0]);
 	}
 }
 
-/** One to three quick dips in power. */
+/** A quick dip in power, or two, well apart. */
 function twitch(): Burst {
 	const burst: [number, number][] = [];
-	const dips = 1 + Math.floor(Math.random() * 3);
+	const dips = Math.random() < 0.6 ? 1 : 2;
 	let at = 0;
 	for (let i = 0; i < dips; i++) {
-		const length = between([0.03, 0.08]);
-		burst.push([at, between([0.35, 0.8])], [at + length, 1]);
-		at += length + between([0.04, 0.16]);
+		const length = between([0.04, 0.09]);
+		burst.push([at, between([0.4, 0.75])], [at + length, 1]);
+		at += length + between([0.4, 0.6]);
 	}
 	return burst;
 }
@@ -154,28 +180,43 @@ function twitch(): Burst {
  * hangs there for a moment with a feeble stutter or two, then fights its way back.
  */
 function blackout(): Burst {
-	const low = between([0.1, 0.22]);
-	const hold = between([0.35, 0.9]);
+	const low = between([0.08, 0.18]);
+	const hold = between([0.8, 1.6]);
 	const burst: [number, number][] = [
-		[0, 0.4],
-		[0.05, 1],
-		[0.12, 0.25],
-		[0.18, 0.8],
-		[0.24, low]
+		[0, 0.5],
+		[0.3, 0.85],
+		[0.5, low]
 	];
-	let at = 0.24 + between([0.1, 0.2]);
-	while (at < 0.24 + hold - 0.1) {
-		burst.push([at, low + between([0.08, 0.25])], [at + 0.04, low]);
-		at += between([0.12, 0.3]);
+	// Barely glowing, it stutters feebly: too dim to flash.
+	let at = 0.5 + between([0.25, 0.4]);
+	while (at < 0.5 + hold - 0.2) {
+		burst.push([at, low + between([0.04, 0.1])], [at + 0.08, low]);
+		at += between([0.3, 0.5]);
 	}
-	at = 0.24 + hold;
-	burst.push(
-		[at, 0.7],
-		[at + 0.05, 0.15],
-		[at + 0.14, 1],
-		[at + 0.2, 0.55],
-		[at + 0.25, 1]
-	);
+	at = 0.5 + hold;
+	burst.push([at, 0.7], [at + 0.35, 0.35], [at + 0.7, 1]);
+	return burst;
+}
+
+/**
+ * The power sags: the light drains away to half or so, wavers there for a
+ * moment, struggling, then comes back, not quite at the first go.
+ */
+function sag(): Burst {
+	const low = between([0.5, 0.72]);
+	const length = between([0.4, 1.1]);
+	const burst: [number, number][] = [];
+	let at = 0;
+	for (let step = 1; step <= 4; step++) {
+		burst.push([at, 1 - ((1 - low) * step) / 4]);
+		at += 0.06;
+	}
+	// Wavering, slowly and only a little, so it doesn't flash.
+	while (at < length) {
+		burst.push([at, low + between([-0.06, 0.06])]);
+		at += between([0.2, 0.35]);
+	}
+	burst.push([at, 0.9], [at + 0.35, low], [at + 0.7, 1]);
 	return burst;
 }
 
