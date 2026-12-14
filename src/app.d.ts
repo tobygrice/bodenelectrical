@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The project taken down off the racking to look at, by its folder's name. */
+			project?: string;
+		}
 		// interface Platform {}
 	}
 }

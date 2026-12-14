@@ -7,8 +7,8 @@
 		<script>
 			// Before anything's drawn: the lights are already on for anyone who's
 			// followed a link to a section further down. Otherwise they start off, and
-			// the page can't scroll until they're on (see getToWork in
-			// src/routes/+page.svelte). A refresh always starts over, in the dark at the
+			// the page can't scroll until they're on (see src/lib/landing/waitForLights.ts).
+			// A refresh always starts over, in the dark at the
 			// top, so it drops the section from the address. Without the script,
 			// there's no lock.
 			(function () {

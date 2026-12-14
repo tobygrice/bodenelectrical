@@ -8,3 +8,35 @@ body {
 body {
 	overscroll-behavior: none;
 }
+
+/* Shared by the whole site. Everything else lives with the component it styles. */
+:root {
+	/* How far everything keeps in from the edges of the window. */
+	--edge: clamp(1.25rem, 4.5vw, 4.5rem);
+	/* The wall's colour under full light; the light map (see PendantLight.svelte) darkens it. */
+	--wall: #071a48;
+	/* Saira, expanded: squared and rounded like the logo's lettering. */
+	--font-display: 'Saira Variable', system-ui, sans-serif;
+	/* The menu shelf, fixed in the top right of the window: see Landing.svelte. */
+	--shelf-width: clamp(16rem, 28vw, 30rem);
+}
+
+/*
+ * Phones held upright: the shelf's fixed along the bottom of the window
+ * instead, and everything else keeps clear of it.
+ */
+@media (max-width: 40rem) and (orientation: portrait) {
+	:root {
+		--shelf-width: min(100vw - 2 * var(--edge), 26rem);
+		/* About how tall the shelf stands at that width: see Shelf.svelte. */
+		--shelf-height: calc(0.25 * var(--shelf-width) + 1.2rem);
+	}
+}
+
+/*
+ * `data-lights` is set before anything's drawn, by the script in app.html.
+ * Until the lights are on, the landing is all there is: see waitForLights.
+ */
+html[data-lights='off'] {
+	overflow: hidden;
+}
