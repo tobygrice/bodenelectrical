@@ -1,8 +1,8 @@
 <!--
 	The landing: a dark room, lit by the bulb until the work lights come on.
-	The logo's on the left, and the menu shelf hangs in the top right, with
-	the button under it. Once the lights are on, the phone number comes up
-	under the logo, and the quote form takes the button's place. (The bulb and
+	The logo's on the left with the button under it, and the menu shelf hangs
+	in the top right. Once the lights are on, the phone number takes the
+	button's place, and the quote form comes up under the shelf. (The bulb and
 	the lights are PendantLight.svelte.)
 
 	On phones there's one column: the logo up top, the button near the bottom
@@ -47,8 +47,14 @@
 			<div class="logo">
 				<Brand bind:element={brand} />
 			</div>
-			<div class="sign">
-				<CallSign {working} bind:element={callSign} />
+			<!-- The button, and the phone number that takes its place. -->
+			<div class="swap">
+				<div class="sign">
+					<CallSign {working} bind:element={callSign} />
+				</div>
+				<div class="cta">
+					<CallToAction {working} {onstart} bind:element={cta} />
+				</div>
 			</div>
 			<!-- And once there's light to see by, on down the page. -->
 			<a class="cue" href="#about">
@@ -61,10 +67,6 @@
 
 		<div class="menu">
 			<Shelf bind:element={shelf} />
-		</div>
-
-		<div class="cta">
-			<CallToAction {working} {onstart} bind:element={cta} />
 		</div>
 	</div>
 
@@ -91,6 +93,11 @@
 		--cord-clear: clamp(2.5rem, 5vw, 5rem);
 		/* The shelf and the form under it: as wide as they can be, short of the cord. */
 		--work: min(clamp(18rem, 30vw, 30rem), 50% - var(--cord-clear));
+		/*
+		 * The logo and the form sit this far below the middle of the space
+		 * under the shelf: less on short screens, where there's less to spare.
+		 */
+		--drop: clamp(0rem, 12vh - 4rem, 3rem);
 
 		position: relative;
 		box-sizing: border-box;
@@ -125,13 +132,22 @@
 		display: contents;
 	}
 
-	/* The logo, with the phone number and the cue under it, level with the form. */
+	/*
+	 * The logo, with the button (then the phone number) and the cue under it,
+	 * all centred in the left half of the room, and level with the form.
+	 * (Centred with twice `--drop` above, they sit `--drop` lower.)
+	 */
+	.brand,
+	.quote {
+		align-self: center;
+		margin-top: calc(2 * var(--drop));
+	}
+
 	.brand {
 		grid-area: brand;
-		align-self: center;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: center;
 		gap: clamp(1.5rem, 4vh, 2.5rem);
 	}
 
@@ -147,19 +163,19 @@
 		grid-area: menu;
 	}
 
-	/* The button, where the middle of the form will be, and the form over it. */
-	.cta,
+	/* Stacked in a single cell, so nothing moves as one gives way to the other. */
+	.swap {
+		display: grid;
+		place-items: center;
+	}
+
+	.swap > * {
+		grid-area: 1 / 1;
+	}
+
+	/* Under the shelf, rising into place as the lights strike, a beat after the phone number. */
 	.quote {
 		grid-area: work;
-		align-self: center;
-	}
-
-	.cta {
-		justify-self: center;
-	}
-
-	/* Rising into place as the lights strike, a beat after the phone number. */
-	.quote {
 		visibility: hidden;
 		opacity: 0;
 		transform: translateY(1rem);
@@ -261,7 +277,8 @@
 		}
 
 		/* The logo, stacked, clear of the work light. */
-		.brand {
+		.brand,
+		.swap {
 			display: contents;
 		}
 
@@ -276,6 +293,7 @@
 			display: none;
 		}
 
+		/* Here it gives way to a pair of buttons, to call or to go down to the form. */
 		.cta {
 			order: 1;
 			align-self: stretch;

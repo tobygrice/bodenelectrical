@@ -41,7 +41,7 @@
 <style>
 	.sign {
 		display: grid;
-		justify-items: start;
+		justify-items: center;
 		font-family: var(--font-display);
 		font-stretch: 125%;
 	}
@@ -52,7 +52,7 @@
 
 	.call {
 		display: grid;
-		justify-items: start;
+		justify-items: center;
 		gap: 0.55em;
 		border-radius: 4px;
 		color: #eef1f6;

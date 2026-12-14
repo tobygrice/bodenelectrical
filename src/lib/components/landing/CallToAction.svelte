@@ -1,8 +1,8 @@
 <!--
 	The button that gets things started. Once the lights are on, it bows out:
-	on wide screens for the quote form, which takes its place (see
-	Landing.svelte); on phones for a pair of buttons, to call or to go down to
-	the form. Times its swap from `--swap-at`, set by Landing.svelte.
+	on wide screens for the phone number, which takes its place under the logo
+	(see Landing.svelte); on phones for a pair of buttons, to call or to go
+	down to the form. Times its swap from `--swap-at`, set by Landing.svelte.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -105,14 +105,15 @@
 	}
 
 	/*
-	 * On one line, and kept to the width of the form's column (30vw, see
-	 * Landing.svelte): the button runs to about 21.3em, so 1.3vw clears it.
+	 * On one line, and kept inside the left half of the room, short of the
+	 * cord (at least 37vw, see Landing.svelte): the button runs to about
+	 * 21.3em, so 1.7vw clears it.
 	 */
 	.start {
 		padding: 1.15em 2em;
 		background: none;
 		color: #fff;
-		font-size: clamp(0.8rem, 1.3vw, 1.25rem);
+		font-size: min(clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem), 1.7vw);
 		letter-spacing: 0.16em;
 		white-space: nowrap;
 	}
