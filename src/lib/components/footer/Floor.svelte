@@ -19,6 +19,7 @@
 	}
 
 	let { over, twin }: Props = $props();
+	let floor = $state<HTMLElement>();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// When the site was built: it's rebuilt with every change.
@@ -45,10 +46,13 @@
 	}
 
 	function draw() {
-		if (!canvas) return;
+		if (!canvas || !floor) return;
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
 		if (!width || !height) return;
+		// Where the floor's front edge is: below it, it just runs on under the
+		// phone's home indicator, if there is one (see .floor).
+		const front = height - (parseFloat(getComputedStyle(floor).paddingBottom) || 0);
 		const ratio = Math.min(devicePixelRatio || 1, 2);
 		canvas.width = Math.round(width * ratio);
 		canvas.height = Math.round(height * ratio);
@@ -57,10 +61,10 @@
 		const random = seeded(1886);
 
 		/* How big things are at a height on screen: 1 at the front, 1 / DEPTH at the wall. */
-		const scale = (y: number) => 1 / DEPTH + (1 - 1 / DEPTH) * Math.min(y / height, 1);
+		const scale = (y: number) => 1 / DEPTH + (1 - 1 / DEPTH) * Math.min(y / front, 1);
 
 		// Polished concrete: lighter further off, where it catches more of the room.
-		const base = ctx.createLinearGradient(0, 0, 0, height);
+		const base = ctx.createLinearGradient(0, 0, 0, front);
 		base.addColorStop(0, '#3b4865');
 		base.addColorStop(0.35, '#2b3651');
 		base.addColorStop(1, '#1b2338');
@@ -70,7 +74,7 @@
 		// Clouding: trowelled concrete is never one even tone. Big soft patches,
 		// flattened by the angle.
 		for (let i = 0; i < 34; i++) {
-			const y = random() * height;
+			const y = random() * front;
 			const s = scale(y);
 			const x = random() * width;
 			const r = (70 + random() * 180) * s;
@@ -96,7 +100,7 @@
 			for (let i = 0; i < count; i++) {
 				const size = (0.7 + random() * 1.3) * s;
 				const light = random() < 0.55;
-				const alpha = (0.12 + random() * 0.22) * (0.5 + 0.5 * Math.min(y / height, 1));
+				const alpha = (0.12 + random() * 0.22) * (0.5 + 0.5 * Math.min(y / front, 1));
 				ctx.fillStyle = light ? `rgb(205 214 232 / ${alpha})` : `rgb(4 7 15 / ${alpha})`;
 				ctx.fillRect(random() * width, y + random(), size, Math.max(0.5, size * TILT * s));
 			}
@@ -104,7 +108,7 @@
 
 		// The gloss: the wall's mirrored in it, the more so the shallower the
 		// angle, so the floor runs into the wall's own colour at the back.
-		const wall = ctx.createLinearGradient(0, 0, 0, height);
+		const wall = ctx.createLinearGradient(0, 0, 0, front);
 		wall.addColorStop(0, 'rgb(9 26 72 / 0.7)');
 		wall.addColorStop(0.15, 'rgb(9 26 72 / 0.3)');
 		wall.addColorStop(0.4, 'rgb(9 26 72 / 0.05)');
@@ -113,7 +117,7 @@
 		ctx.fillRect(0, 0, width, height);
 
 		// The skirting's lit top edge, mirrored a little way out from the wall.
-		const glint = Math.min(height * 0.1, 18);
+		const glint = Math.min(front * 0.1, 18);
 		ctx.fillStyle = 'rgb(170 190 230 / 0.07)';
 		ctx.fillRect(0, glint, width, 1);
 
@@ -125,7 +129,7 @@
 		ctx.fillRect(0, 0, width, 12);
 
 		// The work lights are up by the wall: less of their light reaches the front.
-		const falloff = ctx.createLinearGradient(0, 0, 0, height);
+		const falloff = ctx.createLinearGradient(0, 0, 0, front);
 		falloff.addColorStop(0, 'rgb(4 7 13 / 0.05)');
 		falloff.addColorStop(0.4, 'rgb(4 7 13 / 0.28)');
 		falloff.addColorStop(1, 'rgb(4 7 13 / 0.7)');
@@ -138,8 +142,8 @@
 		 * soft streaks, rippled a little by the polish.
 		 */
 		const panels = panelLayout(width, innerHeight, over && extent(over), twin && extent(twin));
-		const centre = height * 0.62;
-		const reach = height * 0.7;
+		const centre = front * 0.62;
+		const reach = front * 0.7;
 		ctx.globalCompositeOperation = 'lighter';
 		for (const x of panels.xs) {
 			const across = panels.width * 0.22;
@@ -157,7 +161,7 @@
 
 			// Glints off the polish where the streak's brightest.
 			for (let i = 0; i < 90; i++) {
-				const gy = height * (0.2 + 0.8 * random() ** 0.8);
+				const gy = front * (0.2 + 0.8 * random() ** 0.8);
 				const s = scale(gy);
 				const gx = x + (random() + random() + random() - 1.5) * across * 0.8;
 				const strength = Math.max(0, 1 - Math.abs(gy - centre) / reach);
@@ -184,6 +188,24 @@
 		return { left, right };
 	}
 
+	/** Whether the credit's link fits on the same line as the credit, with the bar between them. */
+	let linkInline = $state(true);
+
+	/**
+	 * Keeps track of whether the link (just after the bar) still fits on the
+	 * credit's line, or has wrapped onto one of its own. The bar's only hidden
+	 * when it has, never taken out: the room that'd make could let the link
+	 * back up, and the two would flip back and forth.
+	 */
+	function trackWrap(bar: HTMLElement) {
+		const link = bar.nextElementSibling!;
+		const observer = new ResizeObserver(() => {
+			linkInline = link.getBoundingClientRect().top < bar.getBoundingClientRect().bottom;
+		});
+		observer.observe(bar.parentElement!);
+		return () => observer.disconnect();
+	}
+
 	onMount(() => {
 		let frame = 0;
 		const redraw = () => {
@@ -204,24 +226,31 @@
 </script>
 
 <!-- Its colour along the front edge, under full light: for Safari's toolbar (see PendantLight.svelte). -->
-<div class="floor" data-surface="#0b0f1a">
+<div class="floor" bind:this={floor} data-surface="#0b0f1a">
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>
 	<div class="small-print">
 		<p>&copy; {year} {site.name}</p>
 		<p>
-			{site.credit} <span aria-hidden="true">|</span>
+			<!-- Held to the credit's last word, so it can't start the link's line instead. -->
+			{site.credit}<span aria-hidden="true" style:visibility={linkInline ? null : 'hidden'} {@attach trackWrap}>&nbsp;|</span>
 			<a href="https://{site.creditLink}">{site.creditLink}</a>
 		</p>
 	</div>
 </div>
 
 <style>
-	/* How deep the floor is (taller if the small print needs it, on phones). */
+	/*
+	 * How deep the floor is (taller if the small print needs it, on phones).
+	 * Where the page runs on under a phone's home indicator (in some apps'
+	 * built-in browsers, say), there's that much more floor below it, so the
+	 * small print stays clear of the indicator without crowding the skirting.
+	 */
 	.floor {
 		position: relative;
 		display: flex;
 		align-items: flex-end;
 		min-height: clamp(4rem, 12vh, 7.5rem);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
 		/* Until it's drawn. */
 		background: linear-gradient(#2b3651, #141a2a);
 	}
@@ -239,7 +268,10 @@
 		height: 100%;
 	}
 
-	/* Along the front edge, in from the sides like everything else. */
+	/*
+	 * Along the front edge, in from the sides like everything else, and never
+	 * right up against the skirting (on narrow phones, where it wraps).
+	 */
 	.small-print {
 		position: relative;
 		flex: 1;
@@ -247,7 +279,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0.3rem 2rem;
-		padding: 0 var(--edge) calc(clamp(1rem, 3vh, 1.6rem) + env(safe-area-inset-bottom, 0px));
+		padding: clamp(1rem, 3vh, 1.6rem) var(--edge);
 		color: #8d9ab2;
 		font: 500 0.78rem / 1.5 var(--font-body);
 		letter-spacing: 0.01em;
