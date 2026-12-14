@@ -1,4 +1,4 @@
-<!-- A red metal toolbox. Sits on its bottom edge. -->
+<!-- A red metal toolbox. Sits flat on its bottom edge. -->
 <script lang="ts">
 	const id = $props.id();
 </script>
@@ -34,10 +34,11 @@
 	<path d="M9 34 15 19h80l6 15Z" fill="url(#{id}-lid)" />
 	<path d="M15 19h80" stroke="#ff8a7a" stroke-width="1" opacity="0.7" />
 
-	<rect x="4" y="33" width="102" height="37" rx="3" fill="url(#{id}-body)" />
+	<!-- Body: rounded at the top, flat along the bottom to stand square. -->
+	<path d="M4 36q0-3 3-3h96q3 0 3 3v34H4Z" fill="url(#{id}-body)" />
 	<rect x="4" y="33" width="102" height="3" fill="#6d0e0e" opacity="0.7" />
 	<rect x="9" y="41" width="92" height="1.6" fill="#fff" opacity="0.14" />
-	<rect x="4" y="65" width="102" height="5" rx="2" fill="#6a0e0e" />
+	<rect x="4" y="65" width="102" height="5" fill="#6a0e0e" />
 
 	<!-- Latches. -->
 	<rect x="18" y="29" width="10" height="12" rx="1.5" fill="url(#{id}-chrome)" />

@@ -120,8 +120,13 @@
 		display: none;
 	}
 
+	/*
+	 * They stand forward of the frames, on the plank's top (its lit strip),
+	 * rather than on its back edge where the frames lean on the wall.
+	 */
 	.things {
 		position: relative;
+		top: calc(0.2 * var(--plank));
 		z-index: 1;
 		grid-row: 1;
 		grid-column: 1;
@@ -138,15 +143,19 @@
 		display: block;
 	}
 
-	/* Each thing's shadow on the plank. */
-	.thing::after {
+	/*
+	 * Where each thing meets the plank: a tight shadow on the plank's top,
+	 * behind its base, that never reaches down over the front edge.
+	 */
+	.thing::before {
 		content: '';
 		position: absolute;
-		top: calc(100% - 3px);
-		left: 4%;
-		right: 4%;
-		height: calc(0.6 * var(--plank));
-		background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+		z-index: -1;
+		bottom: 0;
+		left: -3%;
+		right: -3%;
+		height: calc(0.2 * var(--plank));
+		background: radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.5), transparent);
 	}
 
 	/*

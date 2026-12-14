@@ -6,10 +6,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import quote from '$content/quote';
-	import site from '$content/site';
-	import { telLink } from '$lib/format';
-	import { goToQuote } from '$lib/quote/navigate';
 	import type { Project } from '$lib/projects';
 	import { FRAME_SIZES, STAGE_SIZES, THUMB_SIZES } from './sizes';
 
@@ -89,14 +85,6 @@
 	let running: Animation[] = [];
 	/** Bumped by every take-down and put-back, so one that's been overtaken stops. */
 	let turn = 0;
-	/** Whether to go on down to the quote form, once it's back on the shelf. */
-	let thenQuote = false;
-
-	/** Puts it back, then goes to the quote form. */
-	function quoteForThis() {
-		thenQuote = true;
-		onclose();
-	}
 
 	function animate(element: Element | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
 		if (!element) return Promise.resolve();
@@ -119,7 +107,6 @@
 	async function takeDown(next: Project) {
 		if (shown?.id === next.id && dialog?.open) return;
 		const mine = ++turn;
-		thenQuote = false;
 		stop();
 		shown = next;
 		index = 0;
@@ -206,10 +193,6 @@
 		stop();
 		flying = false;
 		shown = undefined;
-		if (thenQuote) {
-			thenQuote = false;
-			goToQuote();
-		}
 	}
 
 	function go(by: number) {
@@ -322,23 +305,6 @@
 				{#each shown.paragraphs as paragraph, i (i)}
 					<p>{paragraph}</p>
 				{/each}
-				<!-- Like it? -->
-				<div class="actions">
-					<a class="call" href={telLink(site.phone)}>
-						<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
-							<path
-								d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
-							/>
-						</svg>
-						{site.phone}
-					</a>
-					<button class="call quote" type="button" onclick={quoteForThis}>
-						{quote.link}
-						<svg class="arrow" viewBox="0 0 16 12" aria-hidden="true">
-							<path d="M1 6h13M9.5 1.5 14 6l-4.5 4.5" />
-						</svg>
-					</button>
-				</div>
 			</div>
 		</article>
 
@@ -563,59 +529,8 @@
 		margin: 0 0 1.1em;
 	}
 
-	/* Like it? Call, or ask for a quote. */
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		margin-top: 0.75rem;
-	}
-
-	.call {
-		box-sizing: border-box;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.7em;
-		margin: 0;
-		padding: 0.85em 1.3em;
-		border: 2px solid #29a8ef;
-		border-radius: 0.55em;
-		background: none;
-		color: #fff;
-		font: 600 0.95rem / 1 var(--font-display);
-		font-stretch: 125%;
-		letter-spacing: 0.08em;
-		text-decoration: none;
-		cursor: pointer;
-		transition:
-			background-color 0.2s,
-			color 0.2s;
-	}
-
-	.quote {
-		background: #29a8ef;
-		color: #00112e;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-	}
-
-	.arrow {
-		width: 1.1em;
-		height: 0.85em;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.8;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.handset {
-		width: 1.15em;
-		height: 1.15em;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linejoin: round;
+	.info p:last-child {
+		margin-bottom: 0;
 	}
 
 	.close {
@@ -645,8 +560,7 @@
 		stroke-linecap: round;
 	}
 
-	button:focus-visible,
-	.call:focus-visible {
+	button:focus-visible {
 		outline: 2px solid #29a8ef;
 		outline-offset: 3px;
 	}
@@ -658,15 +572,6 @@
 
 		.thumb:hover {
 			opacity: 1;
-		}
-
-		.call:hover {
-			background: #29a8ef;
-			color: #00112e;
-		}
-
-		.quote:hover {
-			background: #4cb8f4;
 		}
 
 		.close:hover {
