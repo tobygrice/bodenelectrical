@@ -34,7 +34,7 @@ const entries = import.meta.glob<ProjectEntry>(
 );
 
 /*
- * The photos beside them, each resized to fit a board on the shelf (640px
+ * The photos beside them, each resized to fit a frame on the shelf (640px
  * wide, at twice the detail) and to fill a screen (1280 and 1920), and
  * compressed. Photos are never stretched bigger than they were taken.
  */

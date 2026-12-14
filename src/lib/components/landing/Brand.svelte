@@ -60,7 +60,7 @@
 	}
 
 	/* Phones held upright: the emblem on top, the name beneath. */
-	@media (max-width: 40rem) and (orientation: portrait) {
+	@media (max-width: 48rem) and (orientation: portrait) {
 		.wide {
 			display: none;
 		}

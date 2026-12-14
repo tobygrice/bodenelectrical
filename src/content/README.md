@@ -3,12 +3,13 @@
 Everything you'd want to change on the site lives in this folder. You don't
 need to touch anything outside it.
 
-| File or folder | What's in it                                                      |
-| -------------- | ----------------------------------------------------------------- |
-| `site.ts`      | The business name, phone number, and the words on the landing     |
-| `about.ts`     | The "About us" section                                            |
-| `work.ts`      | The heading for "Our work"                                        |
-| `projects/`    | The projects on the shelving, one folder each                     |
+| File or folder | What's in it                                                                |
+| -------------- | --------------------------------------------------------------------------- |
+| `site.ts`      | The business's name, phone, email, licence and ABN, and the landing's words |
+| `quote.ts`     | The words on the free quote form                                            |
+| `about.ts`     | The "About us" section                                                      |
+| `work.ts`      | The heading for "Our work"                                                  |
+| `projects/`    | The projects on the shelves, one folder each                                |
 
 ## Changing words
 
@@ -54,7 +55,7 @@ export default defineProject({
 });
 ```
 
-- **`title`**: a few words; it's printed on the board on the shelf.
+- **`title`**: a few words; it's lettered under the picture on the shelf.
 - **`date`**: when it was finished, year then month: `2026-05` is May 2026.
   The newest projects go first on the shelves.
 - **`location`**: optional. Delete the whole line to leave it out.
@@ -64,7 +65,8 @@ export default defineProject({
   included. `alt` is a few words on what's in the photo, read out to people
   who can't see it (and read by Google).
 
-The shelving grows by itself to fit however many projects there are.
+The shelves grow by themselves to fit however many projects there are,
+and any space left at the end of a shelf is filled with tools.
 
 **To remove a project**, delete its folder. **To hide one** without deleting
 it, put an underscore at the start of its folder's name: `_kitchen-rewire`.

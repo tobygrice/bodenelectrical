@@ -1,0 +1,117 @@
+<!--
+	Phones only: once the landing's scrolled away, a slim bar along the bottom
+	of the window, to call or go back to the quote form. It keeps out of the
+	way while the landing (with the form) or the footer (with the switchboard)
+	is on screen, since they've both got the same.
+-->
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import quote from '$content/quote';
+	import site from '$content/site';
+	import { telLink } from '$lib/format';
+	import { QUOTE_ID } from '$lib/quote/navigate';
+
+	let shown = $state(false);
+
+	onMount(() => {
+		const watched = [document.getElementById('home'), document.querySelector('footer')];
+		const inView = new Set<Element>();
+		const observer = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) inView.add(entry.target);
+				else inView.delete(entry.target);
+			}
+			shown = inView.size === 0;
+		});
+		for (const element of watched) if (element) observer.observe(element);
+		return () => observer.disconnect();
+	});
+</script>
+
+<div class="bar" class:shown inert={!shown}>
+	<a class="call" href={telLink(site.phone)}>
+		<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
+			<path
+				d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
+			/>
+		</svg>
+		Call
+	</a>
+	<a class="quote" href="#{QUOTE_ID}">{quote.link}</a>
+</div>
+
+<style>
+	.bar {
+		display: none;
+	}
+
+	@media (max-width: 48rem) and (orientation: portrait) {
+		/* Over the light map and the grain, so it's crisp: it's not part of the room. */
+		.bar {
+			position: fixed;
+			z-index: 4;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 0.6rem;
+			padding: 0.6rem var(--edge) calc(0.6rem + env(safe-area-inset-bottom, 0px));
+			border-top: 1px solid rgb(255 255 255 / 0.08);
+			background: rgb(4 10 28 / 0.9);
+			backdrop-filter: blur(10px);
+			-webkit-backdrop-filter: blur(10px);
+			transform: translateY(110%);
+			transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+		}
+
+		.shown {
+			transform: none;
+		}
+	}
+
+	a {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6em;
+		height: 2.75rem;
+		border-radius: 0.5rem;
+		font: 600 0.8rem / 1 var(--font-display);
+		font-stretch: 125%;
+		letter-spacing: 0.12em;
+		text-decoration: none;
+		text-transform: uppercase;
+	}
+
+	a:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+
+	.call {
+		background: #29a8ef;
+		color: #00112e;
+	}
+
+	.quote {
+		border: 2px solid #29a8ef;
+		color: #fff;
+	}
+
+	.handset {
+		width: 1.15em;
+		height: 1.15em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linejoin: round;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bar {
+			transition: none;
+		}
+	}
+</style>

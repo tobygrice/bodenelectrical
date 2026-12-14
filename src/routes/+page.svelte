@@ -1,14 +1,15 @@
 <!--
-	The whole site, on one page down a wall: the landing, then About us, then
-	Our work, down to the floor. The words and projects are in src/content
-	(see its README.md).
+	The whole site, on one page down a wall: the landing (with the quote
+	form), then About us, then Our work, down to the switchboard and the
+	floor. The words and projects are in src/content (see its README.md).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import site from '$content/site';
-	import Floor from '$lib/components/Floor.svelte';
+	import MobileBar from '$lib/components/MobileBar.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
+	import Footer from '$lib/components/footer/Footer.svelte';
 	import Landing from '$lib/components/landing/Landing.svelte';
 	import About from '$lib/components/sections/About.svelte';
 	import Work from '$lib/components/sections/Work.svelte';
@@ -18,9 +19,15 @@
 	let brand = $state<HTMLElement>();
 	let shelf = $state<HTMLElement>();
 	let callSign = $state<HTMLElement>();
-	const casters = $derived([shelf, callSign].filter((el) => el !== undefined));
+	let cta = $state<HTMLElement>();
+	/*
+	 * Things on the landing that stand off the wall and cast shadows. The
+	 * button (or, on phones, the pair that replaces it) is among them so the
+	 * bulb hangs clear of it.
+	 */
+	const casters = $derived([shelf, callSign, cta].filter((el) => el !== undefined));
 	let pendant = $state<ReturnType<typeof PendantLight>>();
-	/** Whether the lights are coming on (or are on): the button gives way to the phone number. */
+	/** Whether the lights are coming on (or are on): the button gives way to the form. */
 	let working = $state(false);
 
 	/*
@@ -63,20 +70,22 @@
 	<noscript><style>.light-map { display: none; }</style></noscript>
 </svelte:head>
 
-<Landing {working} onstart={getToWork} bind:room bind:brand bind:shelf bind:callSign />
+<Landing {working} onstart={getToWork} bind:room bind:brand bind:shelf bind:callSign bind:cta />
 
 <main>
 	<About />
 	<Work />
 </main>
 
-<Floor over={shelf} />
+<Footer over={shelf} />
 
 <!--
 	Over everything, fixed to the window: the bulb, then the work lights,
 	and the light they cast on whatever's on screen.
 -->
 <PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} lit={startLit} />
+
+<MobileBar />
 
 <div class="grain" aria-hidden="true"></div>
 

@@ -20,30 +20,30 @@ body {
 	--font-display: 'Archivo Variable', system-ui, sans-serif;
 	/* Everything there is to read. */
 	--font-body: 'Inter Variable', system-ui, sans-serif;
-	/* How far out from the wall things on the floor stand: see Floor.svelte. */
-	--floor-inset: clamp(0.5rem, 1.2vw, 1rem);
-	/* How deep the floor at the foot of the page is, on screen. */
-	--floor-height: clamp(4.5rem, 10vh, 6.5rem);
-	/* The menu shelf, fixed in the top right of the window: see Landing.svelte. */
-	--shelf-width: clamp(16rem, 28vw, 30rem);
-}
-
-/*
- * Phones held upright: the shelf's fixed along the bottom of the window
- * instead, and everything else keeps clear of it.
- */
-@media (max-width: 40rem) and (orientation: portrait) {
-	:root {
-		--shelf-width: min(100vw - 2 * var(--edge), 26rem);
-		/* About how tall the shelf stands at that width: see Shelf.svelte. */
-		--shelf-height: calc(0.25 * var(--shelf-width) + 1.2rem);
-	}
 }
 
 /*
  * `data-lights` is set before anything's drawn, by the script in app.html.
  * Until the lights are on, the landing is all there is: see waitForLights.
+ * (Without the script there's no `data-lights` at all, and the page is lit:
+ * components treat anything but "off" as on.)
  */
 html[data-lights='off'] {
 	overflow: hidden;
+}
+
+/*
+ * Phones and tablets held upright, where everything lines up in one column,
+ * are `(max-width: 48rem) and (orientation: portrait)` throughout.
+ */
+
+/* Read out, but not shown. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }

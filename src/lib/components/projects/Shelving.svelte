@@ -1,0 +1,310 @@
+<!--
+	The projects, framed, newest first, on timber shelves along the wall:
+	three to a shelf where there's room, then two, as many shelves as it takes.
+	Gaps on the last shelf are filled with odds and ends (a toolbox, a hard
+	hat...), so it looks used rather than unfinished. On phones it's one long
+	shelf to swipe along.
+
+	Each place on a shelf has three rows, shared with the others on the same
+	shelf (subgrid): the thing standing on it, the plank, and the label under
+	it. Each place draws its own stretch of plank, running out to meet its
+	neighbours', so the shelf looks like one piece; and the steel brackets
+	under it, at the joins and the ends.
+
+	Taking a project down to look at adds a step to the browser's history, so
+	Back (or a phone's back gesture) puts it back on the shelf.
+-->
+<script lang="ts">
+	import type { Component } from 'svelte';
+	import { pushState } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { Project } from '$lib/projects';
+	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
+	import Frame from './Frame.svelte';
+	import Viewer from './Viewer.svelte';
+	import CableReel from './props/CableReel.svelte';
+	import HardHat from './props/HardHat.svelte';
+	import Mug from './props/Mug.svelte';
+	import Multimeter from './props/Multimeter.svelte';
+
+	let { projects }: { projects: Project[] } = $props();
+
+	/** Each frame's photo, by project, for the one taken down to fly from and back to. */
+	const covers: Record<string, HTMLElement | undefined> = $state({});
+	/** The project that's off the shelf, from taking it down until it's back. */
+	let away = $state<string>();
+	const open = $derived(projects.find((project) => project.id === page.state.project));
+
+	/**
+	 * What fills each gap on the last shelf, in order. `width` is how much of
+	 * the place (%) each thing takes up, which sets its size.
+	 */
+	const FILLERS: { thing: Component; width: number }[][] = [
+		[
+			{ thing: Toolbox, width: 46 },
+			{ thing: HardHat, width: 32 }
+		],
+		[
+			{ thing: CableReel, width: 34 },
+			{ thing: Multimeter, width: 15 },
+			{ thing: Mug, width: 13 }
+		]
+	];
+
+	/** How many gaps the last shelf has, with this many to a shelf. */
+	const gaps = (perShelf: number) => (perShelf - (projects.length % perShelf)) % perShelf;
+</script>
+
+<div class="shelving">
+	<ul class="shelves">
+		{#each projects as project, i (project.id)}
+			<li class="place" class:last={i === projects.length - 1}>
+				<Frame
+					{project}
+					away={away === project.id}
+					onopen={() => pushState('', { project: project.id })}
+					bind:cover={covers[project.id]}
+				/>
+				<span class="plank" aria-hidden="true"></span>
+			</li>
+		{/each}
+
+		{#each FILLERS as things, i (i)}
+			<li class="place filler" class:of-two={i < gaps(2)} class:of-three={i < gaps(3)} aria-hidden="true">
+				<span class="things">
+					{#each things as { thing: Thing, width }, j (j)}
+						<span class="thing" style:width="{width}%"><Thing /></span>
+					{/each}
+				</span>
+				<span class="plank"></span>
+			</li>
+		{/each}
+	</ul>
+</div>
+
+<Viewer project={open} origins={covers} bind:away onclose={() => history.back()} />
+
+<style>
+	.shelving {
+		container: shelving / inline-size;
+	}
+
+	/* Sizes in cqi: hundredths of the shelving's width. */
+	.shelves {
+		--plank: clamp(14px, 1.6cqi, 20px);
+		--gap: clamp(1rem, 3.5cqi, 3rem);
+		/* How far the shelves run on past the things at their ends. */
+		--overhang: clamp(0.75rem, 2.5cqi, 2rem);
+		/* From one shelf's labels down to the next shelf. */
+		--between: clamp(2.75rem, 7cqi, 5rem);
+		--moulding: clamp(6px, 1.1cqi, 11px);
+		--bracket-width: clamp(13px, 1.4cqi, 18px);
+		--bracket-height: clamp(1.5rem, 3.2cqi, 2.25rem);
+		display: grid;
+		/* The last shelf's labels need no room under them for another shelf. */
+		margin: 0 0 calc(-1 * var(--between));
+		padding: 0;
+		list-style: none;
+	}
+
+	.place {
+		position: relative;
+		grid-row: span 3;
+		display: grid;
+		grid-template-rows: subgrid;
+		justify-items: center;
+	}
+
+	/* Odds and ends, stood on the plank where a frame would be. */
+	.filler {
+		display: none;
+	}
+
+	.things {
+		position: relative;
+		z-index: 1;
+		grid-row: 1;
+		grid-column: 1;
+		align-self: end;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		gap: 5%;
+		width: 100%;
+	}
+
+	.thing {
+		position: relative;
+		display: block;
+	}
+
+	/* Each thing's shadow on the plank. */
+	.thing::after {
+		content: '';
+		position: absolute;
+		top: calc(100% - 3px);
+		left: 4%;
+		right: 4%;
+		height: calc(0.6 * var(--plank));
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent);
+	}
+
+	/*
+	 * Timber: a lit strip along its top, then its front edge, shading off
+	 * underneath, with a faint grain. It casts a shadow on the wall below.
+	 */
+	.plank {
+		/* How far it runs past its place, to meet its neighbours' or end the shelf. */
+		--reach-left: calc(0.5 * var(--gap));
+		--reach-right: calc(0.5 * var(--gap));
+		position: relative;
+		grid-row: 2;
+		/* Placed outright, since what stands on it overlaps it (see Frame.svelte). */
+		grid-column: 1;
+		justify-self: stretch;
+		margin-left: calc(-1 * var(--reach-left));
+		margin-right: calc(-1 * var(--reach-right));
+		background:
+			repeating-linear-gradient(transparent 0 3px, rgb(40 20 6 / 0.12) 3px 4px) 0 0 / 100% 100%,
+			linear-gradient(
+				#dcae7c 0 1px,
+				#c4925f 1px 24%,
+				#6a4122 24% calc(24% + 1px),
+				#94603a calc(24% + 1px) 42%,
+				#7c4e2b 75%,
+				#5a3519
+			);
+		box-shadow: 0 12px 16px -10px rgb(0 0 0 / 0.75);
+	}
+
+	/*
+	 * Black steel brackets holding it up: one under each join (::before), and
+	 * at the ends of each shelf (see below).
+	 */
+	.plank::before,
+	.plank::after {
+		content: '';
+		position: absolute;
+		top: calc(100% - 1px);
+		width: var(--bracket-width);
+		height: var(--bracket-height);
+		background:
+			radial-gradient(circle at 50% 78%, #a0a6ae 0 1.5px, #2a2d33 2px, transparent 2.5px),
+			linear-gradient(#4a5058 0 2px, transparent 2px),
+			linear-gradient(90deg, #0f1114, #434851 38%, #2a2d33 60%, #0c0d10);
+		clip-path: polygon(0 0, 100% 0, 100% 12%, 62% 100%, 38% 100%, 0 12%);
+	}
+
+	.plank::before {
+		left: calc(-0.5 * var(--bracket-width));
+	}
+
+	.plank::after {
+		display: none;
+		right: calc(var(--reach-right) - 0.5 * var(--bracket-width));
+	}
+
+	/*
+	 * Phones, and anywhere narrow: one long shelf, out to the edges of the
+	 * screen, to swipe along. The next frame peeks in from the side.
+	 */
+	@container shelving (width < 34rem) {
+		.shelves {
+			grid-auto-flow: column;
+			grid-auto-columns: min(76%, 20rem);
+			grid-template-rows: auto var(--plank) auto;
+			column-gap: var(--gap);
+			margin-inline: calc(-1 * var(--edge));
+			padding-inline: var(--edge);
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--edge);
+			scrollbar-width: none;
+		}
+
+		.shelves::-webkit-scrollbar {
+			display: none;
+		}
+
+		.place {
+			scroll-snap-align: start;
+		}
+
+		/* Running on off both sides of the screen. */
+		.place:first-child .plank {
+			--reach-left: var(--edge);
+		}
+
+		.place:first-child .plank::before {
+			display: none;
+		}
+
+		.place.last .plank {
+			--reach-right: var(--edge);
+		}
+	}
+
+	@container shelving (width >= 34rem) {
+		.shelves {
+			grid-template-columns: repeat(var(--per-shelf), minmax(0, 1fr));
+			grid-auto-rows: auto var(--plank) auto;
+			column-gap: var(--gap);
+			padding-inline: var(--overhang);
+		}
+	}
+
+	/* Two to a shelf. */
+	@container shelving (34rem <= width < 58rem) {
+		.shelves {
+			--per-shelf: 2;
+		}
+
+		.filler.of-two {
+			display: grid;
+		}
+
+		.place:nth-child(2n + 1) .plank {
+			--reach-left: var(--overhang);
+		}
+
+		.place:nth-child(2n + 1) .plank::before {
+			left: calc(var(--reach-left) - 0.5 * var(--bracket-width));
+		}
+
+		.place:nth-child(2n) .plank {
+			--reach-right: var(--overhang);
+		}
+
+		.place:nth-child(2n) .plank::after {
+			display: block;
+		}
+	}
+
+	/* Three to a shelf. */
+	@container shelving (width >= 58rem) {
+		.shelves {
+			--per-shelf: 3;
+		}
+
+		.filler.of-three {
+			display: grid;
+		}
+
+		.place:nth-child(3n + 1) .plank {
+			--reach-left: var(--overhang);
+		}
+
+		.place:nth-child(3n + 1) .plank::before {
+			left: calc(var(--reach-left) - 0.5 * var(--bracket-width));
+		}
+
+		.place:nth-child(3n) .plank {
+			--reach-right: var(--overhang);
+		}
+
+		.place:nth-child(3n) .plank::after {
+			display: block;
+		}
+	}
+</style>

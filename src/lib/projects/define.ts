@@ -13,7 +13,7 @@ export interface PhotoEntry {
 }
 
 export interface ProjectEntry {
-	/** A few words: it's printed on the board on the shelf. */
+	/** A few words: it's lettered under the picture on the shelf. */
 	title: string;
 	/**
 	 * When the job was finished: the year and month, like `2025-03` (or just

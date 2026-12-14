@@ -6,7 +6,7 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		interface PageState {
-			/** The project taken down off the racking to look at, by its folder's name. */
+			/** The project taken down off the shelf to look at, by its folder's name. */
 			project?: string;
 		}
 		// interface Platform {}

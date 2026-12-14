@@ -1,11 +1,20 @@
 <!--
 	The landing: a dark room, lit by the bulb until the work lights come on.
-	The menu shelf up top, and the logo with the button beneath it, centred
-	under the bulb. (The bulb and the lights are PendantLight.svelte.)
+	The logo's on the left, and the menu shelf hangs in the top right, with
+	the button under it. Once the lights are on, the phone number comes up
+	under the logo, and the quote form takes the button's place. (The bulb and
+	the lights are PendantLight.svelte.)
+
+	On phones there's one column: the logo up top, the button near the bottom
+	with the shelf under it, and the form below, just off the first screen.
+
+	All of it scrolls away with the page: nothing stays fixed to the window.
 -->
 <script lang="ts">
+	import QuoteForm from '$lib/components/quote/QuoteForm.svelte';
 	import Shelf from '$lib/components/shelf/Shelf.svelte';
 	import Brand from './Brand.svelte';
+	import CallSign from './CallSign.svelte';
 	import CallToAction from './CallToAction.svelte';
 
 	interface Props {
@@ -17,6 +26,7 @@
 		brand?: HTMLElement;
 		shelf?: HTMLElement;
 		callSign?: HTMLElement;
+		cta?: HTMLElement;
 	}
 
 	let {
@@ -25,40 +35,76 @@
 		room = $bindable(),
 		brand = $bindable(),
 		shelf = $bindable(),
-		callSign = $bindable()
+		callSign = $bindable(),
+		cta = $bindable()
 	}: Props = $props();
 </script>
 
-<header class="room" id="home" bind:this={room}>
-	<div class="layout">
-		<div class="menu">
-			<Shelf bind:element={shelf} />
-		</div>
-
-		<div class="footer" class:working>
-			<div class="brand">
+<header class="room" class:working id="home" bind:this={room}>
+	<!-- The first screen, on phones. Elsewhere its children join the room's grid. -->
+	<div class="screen">
+		<div class="brand">
+			<div class="logo">
 				<Brand bind:element={brand} />
 			</div>
-			<div class="cta">
-				<CallToAction {working} {onstart} bind:callSign />
+			<div class="sign">
+				<CallSign {working} bind:element={callSign} />
 			</div>
 			<!-- And once there's light to see by, on down the page. -->
-			<a class="cue" href="#about" inert={!working}>
+			<a class="cue" href="#about">
 				About us
 				<svg class="cue-chevron" viewBox="0 0 14 8" aria-hidden="true">
 					<polyline points="1.5,1.5 7,6.5 12.5,1.5" />
 				</svg>
 			</a>
 		</div>
+
+		<div class="menu">
+			<Shelf bind:element={shelf} />
+		</div>
+
+		<div class="cta">
+			<CallToAction {working} {onstart} bind:element={cta} />
+		</div>
+	</div>
+
+	<div class="quote">
+		<QuoteForm />
 	</div>
 </header>
 
 <style>
-	/* A screen tall, and steady as a phone's toolbars come and go. */
+	/*
+	 * At least a screen tall (steady as a phone's toolbars come and go), and
+	 * taller if the form needs it, rather than cutting it off.
+	 */
 	.room {
+		/*
+		 * Start the swap soon after the click: the button bows out as the work
+		 * lights come in, and what replaces it arrives as they strike (see
+		 * PendantLight.svelte).
+		 */
+		--swap-at: 0.4s;
+		/* How far down the shelf hangs. */
+		--hang: clamp(4.5rem, 12vh, 8rem);
+		/* Room either side of the bulb's cord, down the middle of the window. */
+		--cord-clear: clamp(2.5rem, 5vw, 5rem);
+		/* The shelf and the form under it: as wide as they can be, short of the cord. */
+		--work: min(clamp(18rem, 30vw, 30rem), 50% - var(--cord-clear));
+
 		position: relative;
-		height: 100vh;
-		height: 100svh;
+		box-sizing: border-box;
+		min-height: 100vh;
+		min-height: 100svh;
+		display: grid;
+		grid-template-columns: minmax(0, calc(50% - var(--cord-clear))) minmax(0, 1fr) var(--work);
+		grid-template-rows: auto 1fr;
+		grid-template-areas:
+			'. . menu'
+			'brand . work';
+		row-gap: clamp(1.5rem, 4vh, 2.5rem);
+		padding: var(--hang) var(--edge) var(--edge);
+		/* The shelf's rods run up out of the top. */
 		overflow: hidden;
 		background: var(--wall);
 		/*
@@ -71,53 +117,65 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	:global(html[data-lights='on']) .room {
+	:global(html:not([data-lights='off'])) .room {
 		touch-action: auto;
 	}
 
-	/* Everything on the wall, inset from the edges. */
-	.layout {
-		position: absolute;
-		inset: var(--edge);
+	.screen {
+		display: contents;
+	}
+
+	/* The logo, with the phone number and the cue under it, level with the form. */
+	.brand {
+		grid-area: brand;
+		align-self: center;
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
+		align-items: flex-start;
+		gap: clamp(1.5rem, 4vh, 2.5rem);
+	}
+
+	.logo {
+		width: min(100%, clamp(14rem, 34vw, 36rem));
 	}
 
 	/*
-	 * The shelf hangs in the top right, clear of the cord down the middle (the
-	 * bulb hangs clear above it: see the cord length in PendantLight.svelte).
-	 * It's fixed to the window, like the work lights, so the menu stays to
-	 * hand all the way down the page.
+	 * Hung from the ceiling, clear of the cord down the middle (the bulb hangs
+	 * clear above it: see the cord length in PendantLight.svelte).
 	 */
 	.menu {
-		position: fixed;
-		/* Over the page as it scrolls by, but under the light map (z 1, later in the page). */
-		z-index: 1;
-		top: clamp(4.5rem, 12vh, 8rem);
-		right: var(--edge);
-		width: var(--shelf-width);
+		grid-area: menu;
 	}
 
-	.footer {
-		/*
-		 * Start the swap soon after the click: the button bows out as the work
-		 * lights come in, and the number arrives as they strike (see PendantLight.svelte).
-		 */
-		--swap-at: 0.4s;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: clamp(1.5rem, 4vh, 2.75rem);
-		margin-bottom: clamp(0rem, 6vh - 1rem, 3rem);
-	}
-
-	.brand {
-		width: clamp(12rem, 32vw, 36rem);
+	/* The button, where the middle of the form will be, and the form over it. */
+	.cta,
+	.quote {
+		grid-area: work;
+		align-self: center;
 	}
 
 	.cta {
-		flex: none;
+		justify-self: center;
+	}
+
+	/* Rising into place as the lights strike, a beat after the phone number. */
+	.quote {
+		visibility: hidden;
+		opacity: 0;
+		transform: translateY(1rem);
+	}
+
+	.working .quote,
+	:global(html:not([data-lights='off'])) .quote {
+		visibility: visible;
+		opacity: 1;
+		transform: none;
+	}
+
+	.working .quote {
+		transition:
+			opacity 0.6s calc(var(--swap-at) + 0.5s) ease-out,
+			transform 0.6s calc(var(--swap-at) + 0.5s) cubic-bezier(0.2, 0.7, 0.3, 1);
 	}
 
 	/* Pointing on down the page, once the number's in. */
@@ -125,8 +183,6 @@
 		display: grid;
 		justify-items: center;
 		gap: 0.6em;
-		/* Balances the letter-spacing trailing the last letter. */
-		padding-inline-start: 0.3em;
 		border-radius: 4px;
 		color: #9db3da;
 		font: 600 0.75rem / 1 var(--font-display);
@@ -140,9 +196,12 @@
 	}
 
 	.working .cue,
-	:global(html[data-lights='on']) .cue {
+	:global(html:not([data-lights='off'])) .cue {
 		opacity: 1;
 		visibility: visible;
+	}
+
+	.working .cue {
 		transition:
 			opacity 0.6s calc(var(--swap-at) + 1s) ease-out,
 			color 0.2s;
@@ -181,71 +240,70 @@
 	 * lines up in one centred column. The logo goes up top, and the button
 	 * and the menu below it stay at the bottom, where thumbs can reach them.
 	 * The bulb hangs in between, its cord running down past the logo (see the
-	 * cord length in PendantLight.svelte).
+	 * cord length in PendantLight.svelte). The form's just below.
 	 */
-	@media (max-width: 40rem) and (orientation: portrait) {
-		/* With room kept at the bottom for the shelf, which is fixed there. */
-		.layout {
-			--gap: clamp(1.75rem, 5vh, 3rem);
-			gap: var(--gap);
-			padding-bottom: calc(var(--shelf-height) + var(--gap));
+	@media (max-width: 48rem) and (orientation: portrait) {
+		.room {
+			display: block;
+			padding: 0;
 		}
 
-		/* Its children join the column. */
-		.footer {
-			display: contents;
+		.screen {
+			--gap: clamp(1.75rem, 5vh, 3rem);
+			box-sizing: border-box;
+			min-height: 100vh;
+			min-height: 100svh;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: var(--gap);
+			padding: var(--edge);
 		}
 
 		/* The logo, stacked, clear of the work light. */
 		.brand {
-			order: -1;
-			align-self: center;
+			display: contents;
+		}
+
+		.logo {
 			width: min(72%, 16rem);
 			margin-top: calc(clamp(5.5rem, 15vh, 8.5rem) - var(--edge));
 		}
 
-		/*
-		 * At the very bottom of the window, where it stays as the page scrolls.
-		 * No rods to run past the logo: it's fixed to the wall instead.
-		 */
-		.menu {
-			--shelf-rods: none;
-			top: auto;
-			bottom: var(--edge);
-			left: 0;
-			right: 0;
-			margin-inline: auto;
-		}
-
-		/*
-		 * Wall behind it, so the words fade out as they scroll under the shelf
-		 * rather than running through it.
-		 */
-		.menu::before {
-			--fade: 1.25rem;
-			content: '';
-			position: absolute;
-			z-index: -1;
-			top: calc(-1 * var(--fade));
-			bottom: calc(-1 * var(--edge));
-			left: 50%;
-			width: 100vw;
-			translate: -50%;
-			background: linear-gradient(transparent, var(--wall) var(--fade));
-			pointer-events: none;
+		/* The phone's in the buttons instead, and the form's just below. */
+		.sign,
+		.cue {
+			display: none;
 		}
 
 		.cta {
-			align-self: center;
+			order: 1;
+			align-self: stretch;
 			width: min(100%, 26rem);
-			margin-top: auto;
+			margin: auto auto 0;
+		}
+
+		/* At the foot of the first screen. No rods to run past the logo: it's fixed to the wall instead. */
+		.menu {
+			--shelf-rods: none;
+			order: 2;
+			width: min(100%, 26rem);
+		}
+
+		.quote {
+			width: min(100% - 2 * var(--edge), 30rem);
+			margin: clamp(1.5rem, 5vh, 3rem) auto 0;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		/* The lights just fade up, so there's no flicker to wait out. */
-		.footer {
+		.room {
 			--swap-at: 0.2s;
+		}
+
+		.quote {
+			transform: none;
 		}
 
 		.cue-chevron {

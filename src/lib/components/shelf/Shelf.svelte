@@ -25,8 +25,8 @@
 	const items = [
 		{ href: '#about', label: 'About us', object: Photo, width: 64 },
 		{ href: '#our-work', label: 'Our work', object: Toolbox, width: 84 },
-		// Back up to the phone number, on the landing.
-		{ href: '#home', label: 'Call us', object: Telephone, width: 72 }
+		// Down to the switchboard at the foot of the page, with the phone number and the rest.
+		{ href: '#contact', label: 'Contact', object: Telephone, width: 72 }
 	];
 </script>
 

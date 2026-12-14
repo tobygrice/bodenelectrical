@@ -3,8 +3,8 @@
  * (see the widths made in src/lib/projects).
  */
 
-/** On the shelf. The photo flying off it shares these, so it's already loaded. */
-export const BOARD_SIZES = '(max-width: 40rem) 90vw, 24rem';
+/** In its frame on the shelf. The photo flying off it shares these, so it's already loaded. */
+export const FRAME_SIZES = '(max-width: 48rem) 75vw, 20rem';
 
 /** Taken down to look at. */
 export const STAGE_SIZES = '(max-width: 56rem) 100vw, 60vw';

@@ -1,7 +1,6 @@
 <!--
 	A section of the site, on down the wall under the same lights: a heading,
-	some words, and anything wider (`wide`) across the bottom. It keeps clear
-	of the menu shelf, which stays up in the top right as it scrolls by.
+	some words, and anything wider (`wide`) across the bottom.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -15,14 +14,12 @@
 		/** The words, beside the heading where there's room. */
 		children?: Snippet;
 		wide?: Snippet;
-		/** Ends flush at the bottom, for what's in it to stand on the floor below (Floor.svelte). */
-		grounded?: boolean;
 	}
 
-	let { id, eyebrow, heading, children, wide, grounded = false }: Props = $props();
+	let { id, eyebrow, heading, children, wide }: Props = $props();
 </script>
 
-<section class="section" class:grounded {id} aria-labelledby="{id}-title">
+<section class="section" {id} aria-labelledby="{id}-title">
 	<div class="inner">
 		<div class="head">
 			<p class="eyebrow">{eyebrow}</p>
@@ -46,24 +43,15 @@
 		--gutter: clamp(1.5rem, 4vw, 4rem);
 		container-type: inline-size;
 		padding: clamp(4.5rem, 14vh, 9rem) var(--edge);
-		padding-right: calc(var(--edge) + var(--shelf-width) + var(--gutter));
 		background: var(--wall);
 		color: #ccd6e8;
 		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 var(--font-body);
 	}
 
-	/* With a soft shadow along the foot of the wall, where it meets the floor. */
-	.grounded {
-		padding-bottom: 0;
-		background:
-			linear-gradient(transparent calc(100% - clamp(1.5rem, 4vh, 2.5rem)), rgb(2 6 16 / 0.3)),
-			var(--wall);
-	}
-
 	.inner {
 		display: grid;
 		gap: var(--gutter);
-		max-width: 72rem;
+		max-width: 76rem;
 		margin-inline: auto;
 	}
 
@@ -104,12 +92,5 @@
 
 	.prose :global(p:last-child) {
 		margin-bottom: 0;
-	}
-
-	/* Phones held upright: the shelf's along the bottom instead. */
-	@media (max-width: 40rem) and (orientation: portrait) {
-		.section {
-			padding-right: var(--edge);
-		}
 	}
 </style>
