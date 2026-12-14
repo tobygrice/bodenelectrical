@@ -149,7 +149,7 @@
 	{/if}
 {/snippet}
 
-<section class="panel" id={QUOTE_ID} aria-labelledby="{QUOTE_ID}-title">
+<section class="panel" id={QUOTE_ID} aria-labelledby="{QUOTE_ID}-title" data-has-calls>
 	<div class="head">
 		<h2 class="plate" id="{QUOTE_ID}-title" tabindex="-1">{quote.heading}</h2>
 		{#if status !== 'sent'}

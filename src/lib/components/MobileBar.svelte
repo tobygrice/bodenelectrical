@@ -1,8 +1,9 @@
 <!--
-	Phones only: once the landing's scrolled away, a slim bar along the bottom
-	of the window, to call or go back to the quote form. It keeps out of the
-	way while the landing (with the form) or the footer (with the switchboard)
-	is on screen, since they've both got the same.
+	Phones only: a slim bar along the bottom of the window, to call or go to
+	the quote form. It keeps out of the way while anything with its own way
+	to call or get a quote is on screen (marked `data-has-calls`: the buttons
+	on the landing, the form, the switchboard's breakers), and shows the rest
+	of the time.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -14,7 +15,7 @@
 	let shown = $state(false);
 
 	onMount(() => {
-		const watched = [document.getElementById('home'), document.querySelector('footer')];
+		const watched = document.querySelectorAll('[data-has-calls]');
 		const inView = new Set<Element>();
 		const observer = new IntersectionObserver((entries) => {
 			for (const entry of entries) {
@@ -23,7 +24,7 @@
 			}
 			shown = inView.size === 0;
 		});
-		for (const element of watched) if (element) observer.observe(element);
+		for (const element of watched) observer.observe(element);
 		return () => observer.disconnect();
 	});
 </script>
@@ -46,7 +47,11 @@
 	}
 
 	@media (max-width: 48rem) and (orientation: portrait) {
-		/* Over the light map and the grain, so it's crisp: it's not part of the room. */
+		/*
+		 * Over the light map and the grain, so it's crisp: it's not part of the
+		 * room. Solid, without a backdrop blur, which Safari is apt to lose
+		 * track of on something fixed to the window as its toolbar comes and goes.
+		 */
 		.bar {
 			position: fixed;
 			z-index: 4;
@@ -58,15 +63,18 @@
 			gap: 0.6rem;
 			padding: 0.6rem var(--edge) calc(0.6rem + env(safe-area-inset-bottom, 0px));
 			border-top: 1px solid rgb(255 255 255 / 0.08);
-			background: rgb(4 10 28 / 0.9);
-			backdrop-filter: blur(10px);
-			-webkit-backdrop-filter: blur(10px);
+			background: rgb(4 10 28 / 0.97);
 			transform: translateY(110%);
-			transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+			visibility: hidden;
+			transition:
+				transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1),
+				visibility 0s 0.3s;
 		}
 
 		.shown {
 			transform: none;
+			visibility: visible;
+			transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
 		}
 	}
 

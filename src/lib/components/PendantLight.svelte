@@ -266,7 +266,8 @@
 			const tubes = overhead.tubes;
 			const moving = pendant.isGrabbing || pendant.speed > 0.2 || panels.moving;
 			// With the lights out, a torch in hand: brighter as the room gets darker.
-			const torch = torchOn && pointer ? 1 - daylight : 0;
+			const aim = torchOn ? torchAim() : null;
+			const torch = aim ? 1 - daylight : 0;
 			const changed =
 				Math.abs(luminance - drawnLuminance) > 1e-4 ||
 				Math.abs(daylight - drawnDaylight) > 1e-3 ||
@@ -284,7 +285,7 @@
 			light.ambient = 0.045 + 0.03 * luminance;
 
 			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, pose.layout, daylight);
-			if (torch > 0 && pointer) drawTorch(lightCtx!, pointer.x, pointer.y, torchRadius(), torch);
+			if (aim && torch > 0) drawTorch(lightCtx!, aim.x, aim.y, torchRadius(), torch);
 			castShadow(daylight);
 
 			// The fixture is drawn over the light map, so light it by hand.
@@ -445,19 +446,44 @@
 		 * trip until they're back on and steady.
 		 */
 		let torchOn = false;
-		/** Where the pointer is, in the room, if it's over the window. */
+		/** Where the mouse is, in the room, if it's over the window. */
 		let pointer: { x: number; y: number } | null = null;
+		/**
+		 * Whether there's no mouse (a touch screen, going by the last touch, or
+		 * by the screen if there hasn't been one): then the torch can't follow
+		 * the pointer, so it stays on the safety switch.
+		 */
+		let touch = matchMedia('(hover: none)').matches;
 
 		function torchRadius() {
 			return clamp(Math.min(width, height) * 0.2, 110, 240);
 		}
 
-		/** The pointer's moved (or gone): the torch follows, if it's out. */
-		function aimTorch(at: { x: number; y: number } | null) {
-			pointer = at;
+		/** Where the torch is shining, in the room: on the mouse, or the safety switch. */
+		function torchAim() {
+			if (!touch) return pointer;
+			if (!mains.breaker) return null;
+			const box = boxOf(mains.breaker);
+			return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+		}
+
+		/** Redraw the torch where it's aimed now, if it's out. */
+		function reaimTorch() {
 			if (!torchOn) return;
 			dirty = true;
 			wake();
+		}
+
+		/** The pointer's moved (or gone): a mouse's torch follows it. */
+		function aimTorch(e: PointerEvent | null, at: { x: number; y: number } | null) {
+			const wasTouch = touch;
+			if (e) touch = e.pointerType === 'touch';
+			if (touch) {
+				if (wasTouch !== touch) reaimTorch();
+				return;
+			}
+			pointer = at;
+			reaimTorch();
 		}
 		/**
 		 * The safety switch trips: the work lights go out, leaving the room as
@@ -513,7 +539,7 @@
 		function onPointerMove(e: PointerEvent) {
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
-			aimTorch({ x, y });
+			aimTorch(e, { x, y });
 			if (begun) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(x, y);
@@ -526,8 +552,7 @@
 			swallowClick = false;
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
-			// On touch screens, the torch goes where the finger does.
-			aimTorch({ x, y });
+			aimTorch(e, { x, y });
 			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
@@ -556,13 +581,15 @@
 		function onPointerGone(e: Event) {
 			pendant.clearPointer();
 			setCursor('');
-			// A mouse has left the window; a finger lifting leaves the torch where it was.
-			if (!(e instanceof PointerEvent && e.pointerType === 'touch')) aimTorch(null);
+			// A mouse leaving the window takes its torch with it.
+			if (!(e instanceof PointerEvent && e.pointerType === 'touch')) aimTorch(null, null);
 		}
 
 		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
 		let reshading = false;
 		function onScroll() {
+			// The safety switch moves with the page, and a torch on it with it.
+			if (touch) reaimTorch();
 			if (reshading || !begun) return;
 			reshading = true;
 			requestAnimationFrame(() => {

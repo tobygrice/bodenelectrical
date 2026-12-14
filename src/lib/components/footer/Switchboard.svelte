@@ -58,7 +58,7 @@
 				</dl>
 			</div>
 
-			<nav class="circuits" aria-label="Site">
+			<nav class="circuits" aria-label="Site" data-has-calls>
 				<ul class="rail">
 					<li>
 						<a href="#home">
@@ -80,7 +80,12 @@
 						</a>
 					</li>
 					<li>
-						<button type="button" aria-pressed={!mains.live} onclick={() => (mains.live = !mains.live)}>
+						<button
+							type="button"
+							aria-pressed={!mains.live}
+							onclick={() => (mains.live = !mains.live)}
+							bind:this={mains.breaker}
+						>
 							<span class="breaker rcd" aria-hidden="true">
 								<span class="toggle"></span>
 								<span class="test">T</span>

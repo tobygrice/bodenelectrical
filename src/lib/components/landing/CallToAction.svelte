@@ -52,7 +52,7 @@
 	</button>
 
 	<!-- Phones only. -->
-	<div class="pair" bind:this={pair}>
+	<div class="pair" bind:this={pair} data-has-calls>
 		<a class="call" href={telLink(site.phone)}>
 			<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
 				<path
