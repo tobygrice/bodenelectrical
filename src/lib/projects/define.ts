@@ -8,7 +8,7 @@
 export interface PhotoEntry {
 	/** The photo's file name, exactly as it is in the folder (capitals too): `switchboard.jpg`. */
 	file: string;
-	/** What's in the photo, in a few words, for people who can't see it (and for Google). */
+	/** What's in the photo, in a few words, for people who can't see it. */
 	alt: string;
 }
 

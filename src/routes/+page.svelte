@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import site from '$content/site';
 	import PendantLight from '$lib/components/PendantLight.svelte';
+	import Seo from '$lib/components/Seo.svelte';
 	import Footer from '$lib/components/footer/Footer.svelte';
 	import Landing from '$lib/components/landing/Landing.svelte';
 	import About from '$lib/components/sections/About.svelte';
@@ -61,9 +61,9 @@
 	});
 </script>
 
+<Seo />
+
 <svelte:head>
-	<title>{site.name}</title>
-	<meta name="description" content={site.description} />
 	<meta name="theme-color" content="#00112e" />
 	<!-- Without the script there's no bulb, so leave the lights on. -->
 	<noscript><style>.light-map, .bar-tint { display: none; }</style></noscript>

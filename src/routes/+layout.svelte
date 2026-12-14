@@ -4,7 +4,8 @@
 	// Inter for reading (--font-body). See app.css.
 	import '@fontsource-variable/archivo/wdth.css';
 	import '@fontsource-variable/inter';
-	import favicon from '$lib/assets/favicon.svg';
+	// A file of its own, not written into the page: Google only shows favicons it can fetch.
+	import favicon from '$lib/assets/favicon.svg?no-inline';
 	import { dev } from '$app/environment';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 

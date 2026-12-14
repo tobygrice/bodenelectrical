@@ -10,12 +10,17 @@ export function paragraphs(text: string): string[] {
 }
 
 /**
- * A link that rings a phone number written for people: `08 8269 1886`.
- * Australian numbers get the country code, so they work from anywhere.
+ * A phone number written for people, `08 8269 1886`, as it's dialled from
+ * anywhere: Australian numbers get the country code, `+61882691886`.
  */
-export function telLink(phone: string): string {
+export function internationalPhone(phone: string): string {
 	const digits = phone.replace(/[^\d+]/g, '');
-	return 'tel:' + (/^0\d{9}$/.test(digits) ? '+61' + digits.slice(1) : digits);
+	return /^0\d{9}$/.test(digits) ? '+61' + digits.slice(1) : digits;
+}
+
+/** A link that rings a phone number written for people. */
+export function telLink(phone: string): string {
+	return 'tel:' + internationalPhone(phone);
 }
 
 const MONTHS = [

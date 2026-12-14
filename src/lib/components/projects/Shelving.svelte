@@ -80,6 +80,16 @@
 					bind:cover={covers[project.id]}
 				/>
 				<span class="plank" aria-hidden="true"></span>
+				<!--
+					What the job was, as the viewer tells it once it's taken down:
+					in the page from the start, but hidden, so search engines read it
+					(they don't open anything to see what's in it).
+				-->
+				<div hidden>
+					{#each project.paragraphs as paragraph, j (j)}
+						<p>{paragraph}</p>
+					{/each}
+				</div>
 			</li>
 		{/each}
 

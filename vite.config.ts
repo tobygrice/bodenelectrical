@@ -19,6 +19,11 @@ export default defineConfig({
 				$content: 'src/content'
 			},
 
+			// The styles go in the page itself, rather than in files it has to wait
+			// for before it can show anything. (It's all one page, so nothing's lost
+			// by not caching them apart.)
+			inlineStyleThreshold: Infinity,
+
 			// adapter-auto only supports some environments, see https://svelte.dev/docs/kit/adapter-auto for a list.
 			// If your environment is not supported, or you settled on a specific environment, switch out the adapter.
 			// See https://svelte.dev/docs/kit/adapters for more information about adapters.

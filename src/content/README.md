@@ -5,7 +5,7 @@ need to touch anything outside it.
 
 | File or folder | What's in it                                                                |
 | -------------- | --------------------------------------------------------------------------- |
-| `site.ts`      | The business's name, phone, email, licence and ABN, and the landing's words |
+| `site.ts`      | The business's details, the landing's words, and how it shows up in Google  |
 | `quote.ts`     | The words on the free quote form                                            |
 | `about.ts`     | The "About us" section                                                      |
 | `work.ts`      | The name and heading of "Our work"                                          |
@@ -16,6 +16,23 @@ Each section's `label` is its name, wherever it's shown: on the menu shelf
 at the top of the page, and over the section's heading.
 
 Requests from the free quote form are emailed to the address in `site.ts`.
+
+## How the site shows up in Google
+
+These are in `site.ts`, and none of them are on the page itself:
+
+- **`title`**: the headline in Google's results, and the name on the
+  browser tab.
+- **`description`**: the sentence or two under it in Google's results, and
+  with links to the site sent in messages.
+- **`website`**: the site's address. Google's told this is the real one.
+- **`profiles`**: the business's pages elsewhere, like its Google Business
+  Profile, so Google knows they're the same business. Add Facebook or
+  Instagram here if it gets them.
+
+Google reads the projects' titles, places and descriptions too, so
+mentioning the suburb and the kind of job (a switchboard upgrade, say) helps
+people find the business when they search for it.
 
 ## Changing words
 
@@ -69,7 +86,7 @@ export default defineProject({
   **first** is the one on the shelf, so a wide (landscape) photo looks best
   there. Each `file` has to match the photo's name exactly, capitals
   included. `alt` is a few words on what's in the photo, read out to people
-  who can't see it (and read by Google).
+  who can't see it.
 
 The shelves grow by themselves to fit however many projects there are,
 and any space left at the end of a shelf is filled with tools.

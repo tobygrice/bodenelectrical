@@ -40,6 +40,22 @@ than taking the live site down.
 | `src/lib/projects`        | Loading the projects from `src/content/projects`, and checking them over      |
 | `src/lib/server`          | Sending email                                                                 |
 | `src/lib/sections.ts`     | The ids of the page's sections, which links to them use                       |
+| `src/lib/seo.ts`          | What search engines and link previews read: see below                         |
+
+### Search engines
+
+Everything they read that isn't on the page comes from `src/content/site.ts`:
+the title and description, link-preview tags with a picture
+(`src/lib/assets/link-preview.jpg`), and the business described in
+[schema.org](https://schema.org) terms. It's all written in with
+`src/lib/components/Seo.svelte`. `robots.txt` and `sitemap.xml` are built with
+the page, from routes of the same names.
+
+Everything points at the address in `site.ts` (`website`), even before the
+site's live there. Until then, links to the site's `vercel.app` address come
+without a picture. Once it's live, add it to
+[Google Search Console](https://search.google.com/search-console) and submit
+`sitemap.xml`.
 
 ### Email
 

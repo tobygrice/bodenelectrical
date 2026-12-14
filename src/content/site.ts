@@ -24,8 +24,24 @@ export default {
 	/** The button that turns the lights on. */
 	startButton: `Let's get to work`,
 
-	/** The sentence or two that Google shows under the site's name in search results. */
-	description: `Local electricians for homes and businesses: repairs, rewires, switchboard upgrades, lighting and new builds. Call or send us the details for a free quote.`,
+	/** The page's title: the headline in Google's search results, and the name on the browser tab. Keep it under 60 letters or so. */
+	title: `Boden Electrical | 24/7 Electricians in Adelaide`,
+
+	/**
+	 * The sentence or two that Google shows under the title in search results,
+	 * and that comes with links to the site in messages. Keep it under 155 letters or so.
+	 */
+	description: `Adelaide electricians, on call 24/7: repairs, rewires, switchboard upgrades, lighting and new builds for homes and businesses. Call for a free quote.`,
+
+	/** The website's own address. Search engines and link previews are pointed here. */
+	website: `bodenelectrical.com.au`,
+
+	/**
+	 * The business's pages elsewhere, so search engines know they're the same
+	 * business: its Google Business Profile, and any others (Facebook, say),
+	 * each between backticks, with commas between.
+	 */
+	profiles: [`https://www.google.com/search?kgmid=/g/11zzf_3x5_`],
 
 	/** Who made the website, on the floor at the very foot of the page, and a link to their site. */
 	credit: `Website designed and created by Toby Grice`,
