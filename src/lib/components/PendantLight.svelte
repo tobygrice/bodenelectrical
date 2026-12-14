@@ -77,6 +77,9 @@
 
 	let lightCanvas: HTMLCanvasElement;
 	let fixtureCanvas: HTMLCanvasElement;
+	/* Safari's bars take their colours from these (see .bar-tint). */
+	let barTop = $state<HTMLElement>();
+	let barBottom = $state<HTMLElement>();
 
 	/** The light map is a smooth gradient, so it can be rendered at reduced resolution. */
 	const LIGHT_SCALE = 0.5;
@@ -173,30 +176,40 @@
 		const edgeLight = { top: [10, 11, 15], bottom: [10, 11, 15] };
 		const wall = hexColour(getComputedStyle(document.documentElement).getPropertyValue('--wall')) ?? [7, 26, 72];
 		const tints = { top: '', bottom: '' };
+		/** Whether the room's light has changed since the edges were last read. */
+		let edgesStale = true;
 		let sampledAt = -Infinity;
+		const grainLayer = document.querySelector<HTMLElement>('.grain');
+		/** How much the film grain shows (it fades as the lights come up). */
+		let grain = 0;
 
-		/** Read the light map's edges (a few times a second while it's changing, or `now`). */
+		/**
+		 * Read the light map's edges, if the light's changed: a few times a
+		 * second while it's changing, or `now`. Reading a canvas back stalls
+		 * the drawing (badly, on iPhones), so never just for the torch moving,
+		 * which happens every frame of a scroll.
+		 */
 		function sampleEdges(now = false) {
+			if (!edgesStale) return;
 			const t = performance.now();
 			if (!now && t - sampledAt < 100) return;
 			sampledAt = t;
 			const w = lightCanvas.width;
 			const h = lightCanvas.height;
 			if (!w || !h) return;
+			edgesStale = false;
 			const x = Math.floor(w / 2);
 			edgeLight.top = Array.from(lightCtx!.getImageData(x, 0, 1, 1).data.subarray(0, 3));
 			edgeLight.bottom = Array.from(lightCtx!.getImageData(x, h - 1, 1, 1).data.subarray(0, 3));
+			grain = grainLayer ? GRAIN.cover * Number(getComputedStyle(grainLayer).opacity) : 0;
 			tintBars();
 		}
-
-		const grainLayer = document.querySelector<HTMLElement>('.grain');
 
 		/**
 		 * Each bar takes the colour of what's at that edge of the window (the
 		 * wall, or the floor), as lit there, under the page's film grain.
 		 */
 		function tintBars() {
-			const grain = grainLayer ? GRAIN.cover * Number(getComputedStyle(grainLayer).opacity) : 0;
 			for (const edge of ['top', 'bottom'] as const) {
 				const y = origin.y + (edge === 'top' ? 1 : height - 1);
 				const base = surfaceAt(y) ?? wall;
@@ -207,7 +220,8 @@
 				const value = `rgb(${lit.join(' ')})`;
 				if (value === tints[edge]) continue;
 				tints[edge] = value;
-				document.documentElement.style.setProperty(`--bar-${edge}`, value);
+				const bar = edge === 'top' ? barTop : barBottom;
+				if (bar) bar.style.backgroundColor = value;
 			}
 		}
 
@@ -277,8 +291,10 @@
 			measure();
 			// Resizing wipes the canvases, so repaint straight away rather than flash.
 			dirty = true;
+			edgesStale = true;
 			render();
-			sampleEdges(true);
+			// Read the edges once it's all come to rest (see frame()), or now, if it has.
+			if (!running) sampleEdges(true);
 		}
 
 		/** Whether a box is right under the cord. */
@@ -356,6 +372,7 @@
 			drawFixture(fixtureCtx!, pendant, light, model, dpr, pose, tubes, opacity);
 
 			root.style.setProperty('--daylight', daylight.toFixed(3));
+			if (changed) edgesStale = true;
 			sampleEdges();
 		}
 
@@ -647,9 +664,17 @@
 
 		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
 		let reshading = false;
+		let retinting = false;
 		function onScroll() {
-			// The floor might have come up to the bottom of the window, or gone.
-			tintBars();
+			// The floor might have come up to the bottom of the window, or gone
+			// (checked once a frame, not on every scroll event).
+			if (!retinting) {
+				retinting = true;
+				requestAnimationFrame(() => {
+					retinting = false;
+					tintBars();
+				});
+			}
 			// The safety switch moves with the page, and a torch on it with it.
 			if (touch) reaimTorch();
 			if (reshading || !begun) return;
@@ -738,8 +763,8 @@
 
 <canvas class="light-map" bind:this={lightCanvas} aria-hidden="true"></canvas>
 <canvas class="fixture" bind:this={fixtureCanvas} aria-hidden="true"></canvas>
-<div class="bar-tint top" aria-hidden="true"></div>
-<div class="bar-tint bottom" aria-hidden="true"></div>
+<div class="bar-tint top" bind:this={barTop} aria-hidden="true"></div>
+<div class="bar-tint bottom" bind:this={barBottom} aria-hidden="true"></div>
 
 <style>
 	.fixture {
@@ -776,17 +801,17 @@
 		height: 0;
 		padding-top: 16px;
 		background-clip: content-box;
+		/* The dark room, as it looks before the script's had a look. */
+		background-color: rgb(5 6 9);
 		pointer-events: none;
 	}
 
 	.top {
 		top: 0;
-		background-color: var(--bar-top, rgb(5 6 9));
 	}
 
 	.bottom {
 		bottom: 0;
-		background-color: var(--bar-bottom, rgb(5 6 9));
 	}
 
 	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */
