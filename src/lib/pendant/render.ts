@@ -86,6 +86,41 @@ export function drawLightMap(
 	if (daylight > 0) drawOverheadLight(ctx, width, height, panels, daylight);
 }
 
+/** A torch's slightly warm white. */
+const TORCH = [1, 0.96, 0.86] as const;
+
+/**
+ * A torch's beam on the wall, at (x, y), CSS px, `radius` across: a bright
+ * spot with a soft edge, inside a fainter spill. Added over the light map
+ * that `drawLightMap` has just drawn (in its scale), `strength` (0..1) of it.
+ */
+export function drawTorch(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	radius: number,
+	strength: number
+) {
+	if (strength <= 0) return;
+	const [r, g, b] = TORCH;
+	ctx.globalCompositeOperation = 'lighter';
+	const beam = ctx.createRadialGradient(x, y, 0, x, y, radius);
+	beam.addColorStop(0, rgba(r, g, b, 0.9 * strength));
+	beam.addColorStop(0.35, rgba(r, g, b, 0.8 * strength));
+	beam.addColorStop(0.6, rgba(r, g, b, 0.35 * strength));
+	beam.addColorStop(0.78, rgba(r, g, b, 0.12 * strength));
+	beam.addColorStop(1, rgba(r, g, b, 0));
+	ctx.fillStyle = beam;
+	ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+	const spill = radius * 2.2;
+	const halo = ctx.createRadialGradient(x, y, radius * 0.5, x, y, spill);
+	halo.addColorStop(0, rgba(r, g, b, 0.08 * strength));
+	halo.addColorStop(1, rgba(r, g, b, 0));
+	ctx.fillStyle = halo;
+	ctx.fillRect(x - spill, y - spill, spill * 2, spill * 2);
+	ctx.globalCompositeOperation = 'source-over';
+}
+
 /** Cool white of fluorescent tubes, against the bulb's warm light. */
 const TUBE = [0.93, 0.97, 1] as const;
 /**

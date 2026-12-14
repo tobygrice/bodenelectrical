@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Filament } from '$lib/pendant/filament';
+	import { mains } from '$lib/pendant/mains.svelte';
 	import { OverheadLights } from '$lib/pendant/overhead';
 	import { PanelLights } from '$lib/pendant/panels';
 	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
@@ -8,6 +9,7 @@
 		BULB,
 		drawFixture,
 		drawLightMap,
+		drawTorch,
 		overheadFixtures,
 		panelLayout,
 		wallLight,
@@ -54,6 +56,7 @@
 
 	let start: (() => Promise<void>) | undefined;
 	let held: (() => boolean) | undefined;
+	let power: ((live: boolean) => void) | undefined;
 
 	/**
 	 * Yank the cord into the ceiling, tearing the bulb off to fall; then drop
@@ -262,6 +265,8 @@
 			const daylight = overhead.level;
 			const tubes = overhead.tubes;
 			const moving = pendant.isGrabbing || pendant.speed > 0.2 || panels.moving;
+			// With the lights out, a torch in hand: brighter as the room gets darker.
+			const torch = torchOn && pointer ? 1 - daylight : 0;
 			const changed =
 				Math.abs(luminance - drawnLuminance) > 1e-4 ||
 				Math.abs(daylight - drawnDaylight) > 1e-3 ||
@@ -279,6 +284,7 @@
 			light.ambient = 0.045 + 0.03 * luminance;
 
 			drawLightMap(lightCtx!, width, height, LIGHT_SCALE, light, model, pose.layout, daylight);
+			if (torch > 0 && pointer) drawTorch(lightCtx!, pointer.x, pointer.y, torchRadius(), torch);
 			castShadow(daylight);
 
 			// The fixture is drawn over the light map, so light it by hand.
@@ -348,6 +354,16 @@
 
 		let last = performance.now();
 		let raf = requestAnimationFrame(frame);
+		/** Whether the scene's animating: it stops once everything's still. */
+		let running = true;
+
+		/** Start animating again, if it had stopped. */
+		function wake() {
+			if (running) return;
+			running = true;
+			last = performance.now();
+			raf = requestAnimationFrame(frame);
+		}
 
 		function frame(now: number) {
 			raf = requestAnimationFrame(frame);
@@ -378,11 +394,23 @@
 			const knock = pendant.takeImpact();
 			if (knock > JOLT_THRESHOLD) filament.jolt((knock - JOLT_THRESHOLD) / 6);
 
+			// Back on and steady: the torch goes away.
+			if (torchOn && !tripped && overhead.settled) {
+				torchOn = false;
+				dirty = true;
+			}
+
+			// Faded out with the room lit (reduced motion), the bulb's gone for good,
+			// so it can't come back if the lights go out.
+			if (reducedMotion && overhead.settled) removed = true;
+
 			render();
 
-			// Lights on, panels still and the bulb gone: from here it's a static page.
-			if (overhead.settled && panels.settled && (pendant.gone || reducedMotion || removed)) {
+			// Lights on (or out again), panels still and the bulb gone: from here it's a static page.
+			const steady = overhead.settled || (tripped && overhead.out);
+			if (steady && panels.settled && (pendant.gone || reducedMotion || removed)) {
 				cancelAnimationFrame(raf);
+				running = false;
 			}
 		}
 
@@ -409,6 +437,41 @@
 			return struckNow;
 		};
 		held = () => pendant.isGrabbing;
+
+		/** Whether the safety switch has cut the work lights. */
+		let tripped = false;
+		/**
+		 * Whether there's a torch following the pointer: from when the lights
+		 * trip until they're back on and steady.
+		 */
+		let torchOn = false;
+		/** Where the pointer is, in the room, if it's over the window. */
+		let pointer: { x: number; y: number } | null = null;
+
+		function torchRadius() {
+			return clamp(Math.min(width, height) * 0.2, 110, 240);
+		}
+
+		/** The pointer's moved (or gone): the torch follows, if it's out. */
+		function aimTorch(at: { x: number; y: number } | null) {
+			pointer = at;
+			if (!torchOn) return;
+			dirty = true;
+			wake();
+		}
+		/**
+		 * The safety switch trips: the work lights go out, leaving the room as
+		 * dark as it was before they came on (without the bulb). Reset, they
+		 * strike again. Only once they've first struck.
+		 */
+		power = (live) => {
+			if (!struck || tripped === !live) return;
+			tripped = !live;
+			if (!live) torchOn = true;
+			if (live) overhead.switchOn();
+			else overhead.switchOff();
+			wake();
+		};
 
 		/**
 		 * ...and in with the new lights, from just out of sight above the screen.
@@ -448,9 +511,10 @@
 		// The pointer only touches the bulb while it's held: hovering does nothing
 		// but show the open hand.
 		function onPointerMove(e: PointerEvent) {
-			if (begun) return;
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
+			aimTorch({ x, y });
+			if (begun) return;
 			if (pendant.isGrabbing) {
 				pendant.movePointer(x, y);
 			} else if (e.pointerType === 'mouse') {
@@ -460,9 +524,11 @@
 
 		function onPointerDown(e: PointerEvent) {
 			swallowClick = false;
-			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			const x = e.clientX - origin.x;
 			const y = e.clientY - origin.y;
+			// On touch screens, the torch goes where the finger does.
+			aimTorch({ x, y });
+			if (begun || (e.pointerType === 'mouse' && e.button !== 0)) return;
 			// Fingers are imprecise, so be generous with touch.
 			const slop = e.pointerType === 'mouse' ? 6 : 18;
 			if (!pendant.hitTest(x, y, slop)) return;
@@ -487,9 +553,11 @@
 			setCursor(over ? 'grab' : '');
 		}
 
-		function onPointerGone() {
+		function onPointerGone(e: Event) {
 			pendant.clearPointer();
 			setCursor('');
+			// A mouse has left the window; a finger lifting leaves the torch where it was.
+			if (!(e instanceof PointerEvent && e.pointerType === 'touch')) aimTorch(null);
 		}
 
 		/** The lights hang still while the page scrolls beneath them, so the shadows shift. */
@@ -551,9 +619,15 @@
 			setCursor('');
 			start = undefined;
 			held = undefined;
+			power = undefined;
 			strike();
 			destroyed = true;
 		};
+	});
+
+	// After onMount (declared above), so `power` is there to call.
+	$effect(() => {
+		power?.(mains.live);
 	});
 
 	function clamp(v: number, min: number, max: number) {

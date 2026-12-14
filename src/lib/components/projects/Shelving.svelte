@@ -2,8 +2,8 @@
 	The projects, framed, newest first, on timber shelves along the wall:
 	three to a shelf where there's room, then two, as many shelves as it takes.
 	Gaps on the last shelf are filled with odds and ends (a toolbox, a hard
-	hat...), so it looks used rather than unfinished. On phones it's one long
-	shelf to swipe along.
+	hat...), so it looks used rather than unfinished. On phones it's one
+	shelf with all of them on it, to swipe along a frame at a time.
 
 	Each place on a shelf has three rows, shared with the others on the same
 	shelf (subgrid): the thing standing on it, the plank, and the label under
@@ -205,21 +205,25 @@
 	}
 
 	/*
-	 * Phones, and anywhere narrow: one long shelf, out to the edges of the
-	 * screen, to swipe along. The next frame peeks in from the side.
+	 * Phones, and anywhere narrow: every project on one long shelf, across
+	 * the whole screen, to swipe along. Each frame comes to rest in the
+	 * middle of the screen, one at a time, with its neighbours peeking in
+	 * from the sides; at either end, the end of the shelf.
 	 */
 	@container shelving (width < 34rem) {
 		.shelves {
+			/* Each place's width. */
+			--place: min(76cqi, 20rem);
 			grid-auto-flow: column;
-			grid-auto-columns: min(76%, 20rem);
+			grid-auto-columns: var(--place);
 			grid-template-rows: auto var(--plank) auto;
 			column-gap: var(--gap);
+			/* Out to the screen's edges, and room either side to bring the end frames to the middle. */
 			margin-inline: calc(-1 * var(--edge));
-			padding-inline: var(--edge);
+			padding-inline: calc((100cqi + 2 * var(--edge) - var(--place)) / 2);
 			overflow-x: auto;
 			overscroll-behavior-x: contain;
 			scroll-snap-type: x mandatory;
-			scroll-padding-inline: var(--edge);
 			scrollbar-width: none;
 		}
 
@@ -227,21 +231,27 @@
 			display: none;
 		}
 
+		/* One frame at a time, however hard it's flicked. */
 		.place {
-			scroll-snap-align: start;
+			scroll-snap-align: center;
+			scroll-snap-stop: always;
 		}
 
-		/* Running on off both sides of the screen. */
+		/* The ends of the shelf, a little past the end frames, a bracket under each. */
 		.place:first-child .plank {
-			--reach-left: var(--edge);
+			--reach-left: var(--overhang);
 		}
 
 		.place:first-child .plank::before {
-			display: none;
+			left: calc(var(--reach-left) - 0.5 * var(--bracket-width));
 		}
 
 		.place.last .plank {
-			--reach-right: var(--edge);
+			--reach-right: var(--overhang);
+		}
+
+		.place.last .plank::after {
+			display: block;
 		}
 	}
 

@@ -52,7 +52,15 @@ export class OverheadLights {
 		return this.switchedOn && !this.queue.length && this.tubes === 1 && this.level === 1;
 	}
 
-	/** Strike them; or, `instantly`, have them already on and steady. */
+	/** True once they've been switched off and gone out, the room with them. */
+	get out() {
+		return !this.switchedOn && this.tubes === 0 && this.level === 0;
+	}
+
+	/**
+	 * Strike them (again, after `switchOff()`, stutter and all); or,
+	 * `instantly`, have them already on and steady.
+	 */
 	switchOn(instantly = false) {
 		if (this.switchedOn) return;
 		if (instantly) {
@@ -62,6 +70,12 @@ export class OverheadLights {
 		for (const [at, level] of this.gentle ? GENTLE : STRIKE) {
 			this.queue.push([this.time + at, level]);
 		}
+	}
+
+	/** Cut the power: the tubes go out at once (even mid-strike), and the room goes dark after them. */
+	switchOff() {
+		this.queue = [];
+		this.target = 0;
 	}
 
 	update(dt: number) {
@@ -77,5 +91,7 @@ export class OverheadLights {
 		else this.level += (this.tubes - this.level) * (1 - Math.exp(-dt / ROOM_RESPONSE_TIME));
 		// Close enough not to see the last step, so the scene can stop animating.
 		if (this.tubes === 1 && this.level > 0.995) this.level = 1;
+		if (this.target === 0 && this.tubes < 0.001) this.tubes = 0;
+		if (this.tubes === 0 && this.level < 0.005) this.level = 0;
 	}
 }

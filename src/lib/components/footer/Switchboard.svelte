@@ -1,25 +1,32 @@
 <!--
 	The switchboard, on the wall above the skirting: everything about the
-	business on an engraved plate (from src/content/site.ts), and the site's
-	sections as circuit breakers, each labelled on the strip under it. Hover
-	over one and its switch flips.
+	business on an engraved plate (from src/content/site.ts), and a rail of
+	breakers beside it: the main switch (back to the top), the quote form and
+	the phone, each labelled on the strip under it; hover over one and its
+	switch flips. Then the safety switch, which isn't labelled with what it
+	does, for people to find out: it trips the work lights out, and back on.
 -->
 <script lang="ts">
 	import quote from '$content/quote';
 	import site from '$content/site';
 	import Logo from '$lib/components/Logo.svelte';
 	import { telLink } from '$lib/format';
-	import { QUOTE_ID } from '$lib/quote/navigate';
+	import { mains } from '$lib/pendant/mains.svelte';
+	import { QUOTE_ID, goToQuote } from '$lib/quote/navigate';
 
-	/** The breakers, left to right. The main switch is two modules wide. */
-	const circuits = [
-		{ href: '#home', label: 'Back to top', rating: '63A', main: true },
-		{ href: '#about', label: 'About us', rating: 'C16', main: false },
-		{ href: '#our-work', label: 'Our work', rating: 'C16', main: false },
-		{ href: `#${QUOTE_ID}`, label: quote.link, rating: 'C20', main: false },
-		{ href: telLink(site.phone), label: 'Call us', rating: 'C20', main: false }
-	];
+	/** Straight into the form's first box, ready to type. */
+	function startQuote(event: MouseEvent) {
+		event.preventDefault();
+		goToQuote({ typing: true });
+	}
 </script>
+
+{#snippet breaker(rating: string, main = false)}
+	<span class="breaker" class:main aria-hidden="true">
+		<span class="toggle"></span>
+		<span class="rating">{rating}</span>
+	</span>
+{/snippet}
 
 <section class="wall" id="contact" aria-labelledby="contact-title">
 	<h2 class="visually-hidden" id="contact-title">Contact</h2>
@@ -53,28 +60,34 @@
 
 			<nav class="circuits" aria-label="Site">
 				<ul class="rail">
-					{#each circuits as circuit (circuit.href)}
-						<li class:main={circuit.main}>
-							<a href={circuit.href}>
-								{#if circuit.main}
-									<span class="main-label" aria-hidden="true">Main switch</span>
-								{/if}
-								<span class="breaker" aria-hidden="true">
-									<span class="toggle"></span>
-									<span class="rating">{circuit.rating}</span>
-								</span>
-								<span class="circuit">{circuit.label}</span>
-							</a>
-						</li>
-					{/each}
-					<!-- A safety switch, with its test button: just for show. -->
-					<li class="spare" aria-hidden="true">
-						<span class="breaker rcd">
-							<span class="toggle"></span>
-							<span class="test">T</span>
-							<span class="rating">30mA</span>
-						</span>
-						<span class="circuit">Safety switch</span>
+					<li>
+						<a href="#home">
+							<span class="tag" aria-hidden="true">Main switch</span>
+							{@render breaker('63A', true)}
+							<span class="circuit">Back to top</span>
+						</a>
+					</li>
+					<li>
+						<a href="#{QUOTE_ID}" onclick={startQuote}>
+							{@render breaker('C20')}
+							<span class="circuit">{quote.link}</span>
+						</a>
+					</li>
+					<li>
+						<a href={telLink(site.phone)}>
+							{@render breaker('C20')}
+							<span class="circuit">Call us</span>
+						</a>
+					</li>
+					<li>
+						<button type="button" aria-pressed={!mains.live} onclick={() => (mains.live = !mains.live)}>
+							<span class="breaker rcd" aria-hidden="true">
+								<span class="toggle"></span>
+								<span class="test">T</span>
+								<span class="rating">30mA</span>
+							</span>
+							<span class="circuit">Safety switch</span>
+						</button>
 					</li>
 				</ul>
 
@@ -201,9 +214,10 @@
 		text-transform: uppercase;
 	}
 
+	/* A touch smaller on the smallest phones, to keep the email and ABN on one line. */
 	dd {
 		margin: 0;
-		font: 600 0.95rem / 1.3 var(--font-display);
+		font: 600 clamp(0.8rem, 4.3cqi, 0.95rem) / 1.3 var(--font-display);
 		font-stretch: 104%;
 		letter-spacing: 0.02em;
 		overflow-wrap: anywhere;
@@ -228,21 +242,30 @@
 		outline-offset: 3px;
 	}
 
-	/* The breakers, the label strip under them, and a warning sticker. */
+	/*
+	 * The rail of breakers, eight modules wide: two modules to a breaker, so
+	 * each has room for its label. Sized to fill the board on phones.
+	 */
 	.circuits {
-		--module: clamp(2.6rem, 6.8cqi, 3.1rem);
+		--module: clamp(2rem, (100cqi - 6rem) / 8, 3.1rem);
 		position: relative;
 		justify-self: center;
 	}
 
+	@container (min-width: 44rem) {
+		.circuits {
+			--module: clamp(2.6rem, 6.8cqi, 3.1rem);
+		}
+	}
+
 	/*
-	 * Each breaker has three rows, shared with the rest (subgrid): a label
-	 * over it (just the main switch's), the breaker, and its label on the strip.
+	 * Each breaker has three rows, shared with the rest (subgrid): a tag over
+	 * it (just the main switch's), the breaker, and its label on the strip.
 	 */
 	.rail {
 		position: relative;
 		display: grid;
-		grid-template-columns: calc(2 * var(--module)) repeat(4, var(--module)) calc(2 * var(--module));
+		grid-template-columns: repeat(4, calc(2 * var(--module)));
 		grid-template-rows: auto auto auto;
 		margin: 0;
 		padding: 0;
@@ -289,35 +312,55 @@
 		grid-template-rows: subgrid;
 	}
 
-	a {
+	.rail a,
+	.rail button {
 		grid-row: 1 / -1;
 		display: grid;
 		grid-template-rows: subgrid;
+		margin: 0;
+		padding: 0;
+		border: 0;
 		border-radius: 3px;
+		background: none;
 		color: #1b1e23;
+		font: inherit;
 		text-decoration: none;
+		cursor: pointer;
 	}
 
-	a:focus-visible {
+	a:focus-visible,
+	button:focus-visible {
 		outline: 2px solid #29a8ef;
 		outline-offset: 3px;
 	}
 
-	/* Red traffolyte, as main switches have. */
-	.main-label {
+	/* Red traffolyte over the main switch, as they have (on two lines if it must, on phones). */
+	.tag {
 		grid-row: 1;
+		align-self: end;
 		justify-self: center;
+		max-width: 100%;
+		box-sizing: border-box;
 		margin-bottom: 0.9rem;
-		padding: 0.35em 0.6em;
+		padding: 0.4em 0.6em;
 		border-radius: 2px;
 		background: linear-gradient(#d8392f, #a9261e);
 		box-shadow: 0 1px 1px rgb(0 0 0 / 0.4);
 		color: #fff;
-		font: 700 0.55rem / 1 var(--font-display);
+		font: 700 0.55rem / 1.3 var(--font-display);
 		font-stretch: 125%;
 		letter-spacing: 0.14em;
+		text-align: center;
 		text-transform: uppercase;
-		white-space: nowrap;
+	}
+
+	/* Squeezed in a little on phones. */
+	@container (max-width: 30rem) {
+		.tag {
+			padding-inline: 0.45em;
+			font-size: 0.5rem;
+			letter-spacing: 0.08em;
+		}
 	}
 
 	/* White moulded plastic, with the switch in a slot across the middle. */
@@ -341,7 +384,7 @@
 		position: absolute;
 		top: 24%;
 		left: 50%;
-		width: min(1.15rem, 42%);
+		width: min(2.4rem, 50%);
 		height: 40%;
 		translate: -50%;
 		border-radius: 3px;
@@ -354,7 +397,7 @@
 		position: absolute;
 		top: 26%;
 		left: 50%;
-		width: min(0.85rem, 32%);
+		width: min(2rem, 42%);
 		height: 18%;
 		translate: -50%;
 		border-radius: 2px;
@@ -365,12 +408,7 @@
 		transition: top 0.18s cubic-bezier(0.5, 0, 0.2, 1.4);
 	}
 
-	.main .breaker::before {
-		width: min(2.4rem, 50%);
-	}
-
 	.main .toggle {
-		width: min(2rem, 42%);
 		background: linear-gradient(#e2473c, #a3241c);
 	}
 
@@ -384,13 +422,15 @@
 		text-align: center;
 	}
 
-	/* The safety switch's test button, off to one side. */
+	/* The safety switch: a narrower switch, off to one side of its test button. */
 	.rcd::before {
-		left: 36%;
+		left: 38%;
+		width: min(1.5rem, 34%);
 	}
 
 	.rcd .toggle {
-		left: 36%;
+		left: 38%;
+		width: min(1.15rem, 26%);
 	}
 
 	.test {
@@ -408,13 +448,27 @@
 		font: 800 0.5rem / 1 var(--font-display);
 	}
 
+	/* Tripped: down, and the lights out. */
+	[aria-pressed='true'] .toggle {
+		top: 42%;
+	}
+
+	/* Stuck on the panel, over the safety switch. */
+	.warning {
+		position: absolute;
+		top: -0.2rem;
+		right: 0.5rem;
+		width: 1.7rem;
+		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+	}
+
 	/* Written on the strip, under each one. */
 	.circuit {
 		grid-row: 3;
 		display: grid;
 		place-items: center;
 		margin-top: 0.8rem;
-		padding: 0.5em 0.25em;
+		padding: 0.55em 0.4em;
 		color: #1b1e23;
 		font: 600 0.62rem / 1.2 var(--font-display);
 		font-stretch: 110%;
@@ -428,45 +482,29 @@
 		border-left: 1px solid rgb(0 0 0 / 0.14);
 	}
 
-	.spare .circuit {
-		color: #7a7f87;
-	}
-
-	.warning {
-		position: absolute;
-		top: -0.2rem;
-		right: 0;
-		width: 1.7rem;
-		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
-	}
-
-	/* Too narrow for all of it: the safety switch goes. */
-	@container (max-width: 26rem) {
-		.rail {
-			grid-template-columns: calc(2 * var(--module)) repeat(4, var(--module));
-		}
-
-		.spare {
-			display: none;
-		}
-	}
-
 	@media (hover: hover) {
 		.details a:hover {
 			background-size: 100% 1px;
 		}
 
-		/* Off it goes. */
-		a:hover .toggle {
+		/* Off it goes (or, tripped, back on). */
+		a:hover .toggle,
+		button:hover .toggle {
 			top: 42%;
 		}
 
-		a:hover .circuit {
+		button[aria-pressed='true']:hover .toggle {
+			top: 26%;
+		}
+
+		a:hover .circuit,
+		button:hover .circuit {
 			color: #1661d8;
 		}
 	}
 
-	a:focus-visible .circuit {
+	a:focus-visible .circuit,
+	button:focus-visible .circuit {
 		color: #1661d8;
 	}
 
