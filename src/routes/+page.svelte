@@ -1,11 +1,13 @@
 <!--
 	The whole site, on one page down a wall: the landing, then About us, then
-	Our work. The words and projects are in src/content (see its README.md).
+	Our work, down to the floor. The words and projects are in src/content
+	(see its README.md).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import site from '$content/site';
+	import Floor from '$lib/components/Floor.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
 	import Landing from '$lib/components/landing/Landing.svelte';
 	import About from '$lib/components/sections/About.svelte';
@@ -67,6 +69,8 @@
 	<About />
 	<Work />
 </main>
+
+<Floor over={shelf} />
 
 <!--
 	Over everything, fixed to the window: the bulb, then the work lights,

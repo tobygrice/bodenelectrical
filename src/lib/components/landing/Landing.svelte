@@ -92,6 +92,8 @@
 	 */
 	.menu {
 		position: fixed;
+		/* Over the page as it scrolls by, but under the light map (z 1, later in the page). */
+		z-index: 1;
 		top: clamp(4.5rem, 12vh, 8rem);
 		right: var(--edge);
 		width: var(--shelf-width);

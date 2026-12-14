@@ -13,22 +13,26 @@
 		eyebrow: string;
 		heading: string;
 		/** The words, beside the heading where there's room. */
-		children: Snippet;
+		children?: Snippet;
 		wide?: Snippet;
+		/** Ends flush at the bottom, for what's in it to stand on the floor below (Floor.svelte). */
+		grounded?: boolean;
 	}
 
-	let { id, eyebrow, heading, children, wide }: Props = $props();
+	let { id, eyebrow, heading, children, wide, grounded = false }: Props = $props();
 </script>
 
-<section class="section" {id} aria-labelledby="{id}-title">
+<section class="section" class:grounded {id} aria-labelledby="{id}-title">
 	<div class="inner">
 		<div class="head">
 			<p class="eyebrow">{eyebrow}</p>
 			<h2 id="{id}-title">{heading}</h2>
 		</div>
-		<div class="prose">
-			{@render children()}
-		</div>
+		{#if children}
+			<div class="prose">
+				{@render children()}
+			</div>
+		{/if}
 		{#if wide}
 			<div class="wide">
 				{@render wide()}
@@ -46,6 +50,14 @@
 		background: var(--wall);
 		color: #ccd6e8;
 		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 system-ui, sans-serif;
+	}
+
+	/* With a soft shadow along the foot of the wall, where it meets the floor. */
+	.grounded {
+		padding-bottom: 0;
+		background:
+			linear-gradient(transparent calc(100% - clamp(1.5rem, 4vh, 2.5rem)), rgb(2 6 16 / 0.3)),
+			var(--wall);
 	}
 
 	.inner {
@@ -97,11 +109,6 @@
 	@media (max-width: 40rem) and (orientation: portrait) {
 		.section {
 			padding-right: var(--edge);
-		}
-
-		/* The end of the page can scroll up clear of it. */
-		.section:last-child {
-			padding-bottom: calc(clamp(4.5rem, 14vh, 9rem) + var(--shelf-height) + var(--edge));
 		}
 	}
 </style>

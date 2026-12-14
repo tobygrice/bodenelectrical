@@ -7,7 +7,7 @@ need to touch anything outside it.
 | -------------- | ----------------------------------------------------------------- |
 | `site.ts`      | The business name, phone number, and the words on the landing     |
 | `about.ts`     | The "About us" section                                            |
-| `work.ts`      | The heading and intro for "Our work"                              |
+| `work.ts`      | The heading for "Our work"                                        |
 | `projects/`    | The projects on the shelving, one folder each                     |
 
 ## Changing words

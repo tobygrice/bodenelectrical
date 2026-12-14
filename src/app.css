@@ -17,6 +17,10 @@ body {
 	--wall: #071a48;
 	/* Saira, expanded: squared and rounded like the logo's lettering. */
 	--font-display: 'Saira Variable', system-ui, sans-serif;
+	/* How far out from the wall things on the floor stand: see Floor.svelte. */
+	--floor-inset: clamp(0.5rem, 1.2vw, 1rem);
+	/* How deep the floor at the foot of the page is, on screen. */
+	--floor-height: clamp(4.5rem, 10vh, 6.5rem);
 	/* The menu shelf, fixed in the top right of the window: see Landing.svelte. */
 	--shelf-width: clamp(16rem, 28vw, 30rem);
 }
