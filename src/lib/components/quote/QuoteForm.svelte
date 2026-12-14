@@ -312,12 +312,16 @@
 </section>
 
 <style>
-	/* Like the project viewer's panel (see Viewer.svelte), mounted on the wall. */
+	/*
+	 * Like the project viewer's panel (see Viewer.svelte), mounted on the wall.
+	 * Its spacing tightens up on short screens, so it fits on the landing
+	 * beside the logo.
+	 */
 	.panel {
 		container-type: inline-size;
 		box-sizing: border-box;
 		position: relative;
-		padding: clamp(1.1rem, 2.2vw, 1.6rem);
+		padding: clamp(0.9rem, 2.8vh, 1.6rem) clamp(1.1rem, 2.2vw, 1.6rem);
 		border: 1px solid rgb(255 255 255 / 0.08);
 		border-radius: 0.75rem;
 		background: linear-gradient(170deg, #0f1d44, #0a1430 45%, #08112a);
@@ -334,14 +338,14 @@
 	}
 
 	.head {
-		margin-bottom: 1.1rem;
+		margin-bottom: clamp(0.65rem, 1.9vh, 1.1rem);
 	}
 
 	/* An engraved label plate, screwed on: white letters cut through blue. */
 	.plate {
 		position: relative;
 		display: inline-block;
-		margin: 0 0 0.8rem;
+		margin: 0 0 clamp(0.5rem, 1.4vh, 0.8rem);
 		padding: 0.55em 2.1em 0.5em;
 		border-radius: 3px;
 		background: linear-gradient(#3b88f7, #2566dc);
@@ -400,10 +404,14 @@
 
 	.fields {
 		display: grid;
-		gap: 0.85rem 0.75rem;
+		gap: clamp(0.55rem, 1.45vh, 0.85rem) 0.75rem;
 	}
 
-	@container (min-width: 21rem) {
+	/*
+	 * Side by side, wherever there's room: on the landing, always (its form
+	 * is at least 24.5rem wide, padding and all: see Landing.svelte).
+	 */
+	@container (min-width: 20.5rem) {
 		.fields {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
@@ -415,7 +423,7 @@
 
 	.field label {
 		display: block;
-		margin-bottom: 0.45rem;
+		margin-bottom: clamp(0.3rem, 0.8vh, 0.45rem);
 		color: #9db3da;
 		font: 600 0.66rem / 1 var(--font-display);
 		font-stretch: 125%;
@@ -435,7 +443,7 @@
 		display: block;
 		width: 100%;
 		margin: 0;
-		padding: 0.62rem 0.75rem;
+		padding: clamp(0.45rem, 1.1vh, 0.62rem) 0.75rem;
 		border: 1px solid rgb(255 255 255 / 0.13);
 		border-radius: 0.45rem;
 		background: #050c20;
@@ -448,8 +456,10 @@
 			box-shadow 0.15s;
 	}
 
+	/* Three lines, or two on a short screen. (Drag it taller for more.) */
 	textarea {
-		min-height: 5.4rem;
+		height: clamp(3.6rem, 9.5vh, 5.4rem);
+		min-height: 3.6rem;
 		resize: vertical;
 	}
 
@@ -561,7 +571,7 @@
 	.actions {
 		display: flex;
 		gap: 0.6rem;
-		margin-top: 1.1rem;
+		margin-top: clamp(0.7rem, 1.9vh, 1.1rem);
 	}
 
 	.add,
@@ -571,7 +581,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.6em;
-		height: 3rem;
+		height: clamp(2.6rem, 6.5vh, 3rem);
 		margin: 0;
 		border-radius: 0.5rem;
 		font: 600 0.78rem / 1 var(--font-display);

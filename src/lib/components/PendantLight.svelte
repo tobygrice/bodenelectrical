@@ -43,8 +43,9 @@
 		/**
 		 * Something hanging from the ceiling on rods at its ends (the shelf). The
 		 * work lights keep clear of the rods: if it's off to the right, one hangs
-		 * centred over it and its twin is mirrored on the left; if it spans the
-		 * middle, a single one hangs centred within it. The pool of light reaches
+		 * centred over it and its twin over the target, if that's off to the
+		 * left (or else mirrored); if it spans the middle, a single one hangs
+		 * centred within it. The pool of light reaches
 		 * it too, and if it's under the bulb, the bulb hangs clear above it.
 		 */
 		hangOver?: HTMLElement;
@@ -294,12 +295,12 @@
 			measuredTarget = target;
 			measuredCasters = casters;
 			measuredHangOver = hangOver;
-			let over: { left: number; right: number } | undefined;
-			if (hangOver) {
-				const box = boxOf(hangOver);
-				over = { left: box.left, right: box.right };
-			}
-			pose.layout = panelLayout(width, height, over);
+			const extent = (el?: HTMLElement) => {
+				if (!el) return undefined;
+				const { left, right } = boxOf(el);
+				return { left, right };
+			};
+			pose.layout = panelLayout(width, height, extent(hangOver), extent(target));
 			shadowed = [target, ...casters].flatMap((el) => {
 				if (!el) return [];
 				const box = boxOf(el);

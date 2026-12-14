@@ -89,7 +89,8 @@
 		align-items: center;
 		gap: 0.7em;
 		color: #3d86f5;
-		font-size: clamp(0.7rem, 0.58rem + 0.3vw, 0.95rem);
+		/* Each kept inside the logo's side of the room (see Landing.svelte): this runs to about 24.5em, */
+		font-size: min(clamp(0.7rem, 0.58rem + 0.3vw, 0.95rem), var(--brand-room, 100vw) / 25);
 		font-weight: 600;
 		line-height: 1;
 		letter-spacing: 0.3em;
@@ -98,7 +99,8 @@
 
 	.number {
 		padding-bottom: 0.14em;
-		font-size: clamp(1.5rem, 0.9rem + 1.8vw, 2.75rem);
+		/* and this to about 8.9em. */
+		font-size: min(clamp(1.5rem, 0.9rem + 1.8vw, 2.75rem), var(--brand-room, 100vw) / 9.2);
 		font-weight: 700;
 		line-height: 1;
 		letter-spacing: 0.05em;

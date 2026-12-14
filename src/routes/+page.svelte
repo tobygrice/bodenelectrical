@@ -76,7 +76,7 @@
 	<Work />
 </main>
 
-<Footer over={shelf} />
+<Footer over={shelf} twin={brand} />
 
 <!--
 	Over everything, fixed to the window: the bulb, then the work lights,

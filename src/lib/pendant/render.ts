@@ -183,13 +183,15 @@ export interface PanelLayout {
  * Usually two, mirrored about its centre. `over` is the extent (px) of
  * something hanging from the ceiling on rods 2.5% in from its ends, which
  * the panels keep clear of. If it's off to the right, the right-hand panel
- * is centred above it. If it spans the middle (the phone layout), there's
- * room for just one, centred within it.
+ * is centred above it, and the left-hand one above `twin` (the logo), if
+ * that's off to the left; otherwise it's mirrored. If it spans the middle
+ * (the phone layout), there's room for just one, centred within it.
  */
 export function panelLayout(
 	width: number,
 	height: number,
-	over?: { left: number; right: number }
+	over?: { left: number; right: number },
+	twin?: { left: number; right: number }
 ): PanelLayout {
 	let panel = clamp(width * 0.25, 130, 520);
 	let xs = [width * 0.25, width * 0.75];
@@ -199,7 +201,8 @@ export function panelLayout(
 		const hi = over.right - inset;
 		if (over.left > width / 2) {
 			const centre = (over.left + over.right) / 2;
-			xs = [width - centre, centre];
+			const left = twin && twin.right < width / 2 ? (twin.left + twin.right) / 2 : width - centre;
+			xs = [left, centre];
 			panel = Math.min(panel, hi - lo);
 		} else {
 			xs = [width / 2];

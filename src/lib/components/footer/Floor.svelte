@@ -13,11 +13,12 @@
 	import { panelLayout } from '$lib/pendant/render';
 
 	interface Props {
-		/** The menu shelf, which the work lights are arranged around. */
+		/** The menu shelf and the logo, which the work lights are arranged around (see panelLayout). */
 		over?: HTMLElement;
+		twin?: HTMLElement;
 	}
 
-	let { over }: Props = $props();
+	let { over, twin }: Props = $props();
 	let canvas = $state<HTMLCanvasElement>();
 
 	// When the site was built: it's rebuilt with every change.
@@ -136,7 +137,7 @@
 		 * reflections show up well in front of the wall, not at its foot. Long,
 		 * soft streaks, rippled a little by the polish.
 		 */
-		const panels = panelLayout(width, innerHeight, over && extent(over));
+		const panels = panelLayout(width, innerHeight, over && extent(over), twin && extent(twin));
 		const centre = height * 0.62;
 		const reach = height * 0.7;
 		ctx.globalCompositeOperation = 'lighter';

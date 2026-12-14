@@ -5,8 +5,10 @@
 	button's place, and the quote form comes up under the shelf. (The bulb and
 	the lights are PendantLight.svelte.)
 
-	On phones there's one column: the logo up top, the button near the bottom
-	with the shelf under it, and the form below, just off the first screen.
+	In windows taller than they're wide (phones, upright tablets), or too
+	narrow for the logo beside the form, there's one column: the logo up top,
+	the button near the bottom with the shelf under it, and the form below,
+	just off the first screen.
 
 	All of it scrolls away with the page: nothing stays fixed to the window.
 -->
@@ -87,56 +89,77 @@
 		 * PendantLight.svelte).
 		 */
 		--swap-at: 0.4s;
-		/* How far down the shelf hangs. */
-		--hang: clamp(4.5rem, 12vh, 8rem);
+		/*
+		 * The room inside its margins. (In the window's width, so it means the
+		 * same wherever it's used. Before the lights are on, when there's a
+		 * cord to keep clear of, the page can't scroll, so there's no scrollbar
+		 * to allow for.)
+		 */
+		--content: calc(100vw - 2 * var(--edge));
+		/* How far down the shelf hangs, below the work lights. */
+		--hang: clamp(3.25rem, 10vh, 8rem);
+		/* Under the logo and the form, at the foot of the screen. */
+		--foot: clamp(1rem, 4vh, 3rem);
+		/* Between the shelf and the form, with room for the shelf's labels. */
+		--row-gap: clamp(2.25rem, 4.5vh, 3rem);
 		/*
 		 * How close the two sides come to the middle. Each side (the logo's on
 		 * the left, the shelf's and form's on the right) is this share of the
 		 * room's width, with the logo, shelf and form centred in it. Bigger
-		 * brings them in, closing the gap in between; 50% would close it
-		 * altogether, but they stop at `--cord-clear` from the middle.
+		 * brings them in, closing the gap in between.
 		 */
-		--spread: 44%;
+		--spread: calc(0.44 * var(--content));
 		/* Room either side of the bulb's cord, down the middle of the window. */
-		--cord-clear: clamp(2.5rem, 5vw, 5rem);
-		/* The shelf and the form under it: as wide as they can be, short of the cord. */
-		--work: min(clamp(18rem, 30vw, 30rem), 50% - var(--cord-clear));
-		/* The stacked logo, about 3:2. */
-		--logo: clamp(13rem, 24vw, 26rem);
+		--cord-clear: clamp(1.5rem, 3.5vw, 5rem);
+		/* The form: never so narrow that its boxes stack (see QuoteForm.svelte). */
+		--form: clamp(24.5rem, 30vw, 30rem);
+		/* The stacked logo, about 3:2. Smaller on short screens too. */
+		--logo: clamp(9rem, min(24vw, 50vh), 26rem);
 		/*
 		 * The two sides of the room, mirror images about the cord: the logo
-		 * centred in the left, the shelf and the form in the right. The work
-		 * light over the shelf has its twin mirrored on the left (see
-		 * panelLayout in pendant/render.ts), so it hangs right over the logo.
-		 * Each side's `--spread` of the room (or wider, if what's in it needs
-		 * the room), but never so wide it reaches into `--cord-clear`.
+		 * centred in the left, the shelf and the form in the right, each under
+		 * a work light. Each side's `--spread` of the room (or wider, if what's
+		 * in it needs the room), but no closer to the cord than `--cord-clear`.
 		 */
 		--side: min(
-			max(var(--work) + 1.5rem, var(--logo) + 1.5rem, var(--spread)),
-			50% - var(--cord-clear)
+			max(var(--spread), var(--form) + 1.5rem, var(--logo) + 1.5rem),
+			var(--content) / 2 - var(--cord-clear)
 		);
-		/* Either side of the shelf and the form, centring them in the right. */
-		--inset: calc((var(--side) - var(--work)) / 2);
+		/*
+		 * In a narrow window the form keeps its width, coming in past the cord
+		 * (it's only there once the bulb's gone), and the logo's side gives way,
+		 * down to `--between` from it.
+		 */
+		--work: max(var(--side), var(--form));
+		--between: 1.5rem;
+		/* All the logo's side has (for the button and the phone number to fit in). */
+		--brand-room: min(var(--side), var(--content) - var(--between) - var(--work));
+		/*
+		 * The shelf: as wide as the form, unless that's too tall for the screen
+		 * (though never too narrow for its labels) or brings it within
+		 * `--cord-clear` of the cord.
+		 */
+		--shelf: min(var(--form), max(52vh, 17rem), var(--content) / 2 - var(--cord-clear));
+		/* Its height (it scales with its width: see Shelf.svelte), and the gap under it. */
+		--level: calc(0.245 * var(--shelf) + 1.3rem + var(--row-gap));
 		/*
 		 * The logo and the form sit this far below the middle of the space
 		 * under the shelf: less on short screens, where there's less to spare.
 		 */
-		--drop: clamp(0rem, 12vh - 4rem, 3rem);
+		--drop: clamp(0rem, 12vh - 4.5rem, 3rem);
 
 		position: relative;
 		box-sizing: border-box;
 		min-height: 100vh;
 		min-height: 100svh;
 		display: grid;
-		grid-template-columns:
-			var(--side) minmax(0, 1fr)
-			var(--inset) var(--work) var(--inset);
+		grid-template-columns: minmax(0, var(--side)) minmax(var(--between), 1fr) var(--work);
 		grid-template-rows: auto 1fr;
 		grid-template-areas:
-			'. . . menu .'
-			'brand . . work .';
-		row-gap: clamp(1.5rem, 4vh, 2.5rem);
-		padding: var(--hang) var(--edge) var(--edge);
+			'brand . menu'
+			'brand . work';
+		row-gap: var(--row-gap);
+		padding: var(--hang) var(--edge) var(--foot);
 		/* The shelf's rods run up out of the top. */
 		overflow: hidden;
 		background: var(--wall);
@@ -161,21 +184,24 @@
 	/*
 	 * The logo, with the button (then the phone number) and the cue under it,
 	 * all centred on the left side of the room, under the work light, and
-	 * level with the form.
+	 * level with the form: centred in the space under the shelf, down to the
+	 * foot of the screen. If the form's too tall for the screen and runs on
+	 * below, these still fit on it, for before the lights are on (when the
+	 * page can't scroll).
 	 * (Centred with twice `--drop` above, they sit `--drop` lower.)
 	 */
-	.brand,
-	.quote {
-		align-self: center;
-		margin-top: calc(2 * var(--drop));
-	}
-
 	.brand {
 		grid-area: brand;
+		align-self: start;
+		box-sizing: border-box;
+		min-height: calc(100vh - var(--hang) - var(--foot));
+		min-height: calc(100svh - var(--hang) - var(--foot));
+		padding-top: calc(var(--level) + 2 * var(--drop));
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: clamp(1.5rem, 4vh, 2.5rem);
+		justify-content: center;
+		gap: clamp(1rem, 3.5vh, 2.5rem);
 	}
 
 	.logo {
@@ -183,11 +209,19 @@
 	}
 
 	/*
-	 * Hung from the ceiling, clear of the cord down the middle (the bulb hangs
-	 * clear above it: see the cord length in PendantLight.svelte).
+	 * Hung from the ceiling over the form, clear of the cord down the middle
+	 * (the bulb hangs clear above it: see the cord length in
+	 * PendantLight.svelte). In a narrow window, where centring it would bring
+	 * it too close, it moves over to the right instead.
 	 */
 	.menu {
 		grid-area: menu;
+		justify-self: end;
+		width: var(--shelf);
+		margin-right: max(
+			0px,
+			min((var(--work) - var(--shelf)) / 2, var(--content) / 2 - var(--cord-clear) - var(--shelf))
+		);
 	}
 
 	/* Stacked in a single cell, so nothing moves as one gives way to the other. */
@@ -203,6 +237,10 @@
 	/* Under the shelf, rising into place as the lights strike, a beat after the phone number. */
 	.quote {
 		grid-area: work;
+		align-self: center;
+		justify-self: center;
+		width: var(--form);
+		margin-top: calc(2 * var(--drop));
 		visibility: hidden;
 		opacity: 0;
 		transform: translateY(1rem);
@@ -279,13 +317,19 @@
 	}
 
 	/*
-	 * Phones held upright: there's no room beside the cord, so everything
-	 * lines up in one centred column. The logo goes up top, and the button
-	 * and the menu below it stay at the bottom, where thumbs can reach them.
-	 * The bulb hangs in between, its cord running down past the logo (see the
-	 * cord length in PendantLight.svelte). The form's just below.
+	 * Taller than it's wide (phones held upright, and the like), or so narrow
+	 * that the form (24.5rem at least) would take up more than half of it,
+	 * crowding the logo: everything lines up in one centred column. The logo
+	 * goes up top, and the button and the menu below it stay at the bottom,
+	 * where thumbs can reach them. The bulb hangs in between, its cord running
+	 * down past the logo (see the cord length in PendantLight.svelte). The
+	 * form's just below. On bigger screens, it all grows a little.
+	 *
+	 * Not on a short screen, though, like a phone on its side: there's no
+	 * room for all that, and the bulb, in one screen (and before the lights
+	 * are on, the page can't scroll), so it keeps the two sides.
 	 */
-	@media (max-width: 48rem) and (orientation: portrait) {
+	@media (orientation: portrait), (max-width: 49rem) and (min-height: 34rem) {
 		.room {
 			display: block;
 			padding: 0;
@@ -293,6 +337,11 @@
 
 		.screen {
 			--gap: clamp(1.75rem, 5vh, 3rem);
+			/*
+			 * The button and the shelf: across a phone, a little wider on
+			 * bigger screens, and narrower on short ones (and so shorter).
+			 */
+			--column: min(100vw - 2 * var(--edge), 50vh, clamp(26rem, 38vh, 32rem));
 			box-sizing: border-box;
 			min-height: 100vh;
 			min-height: 100svh;
@@ -310,7 +359,7 @@
 		}
 
 		.logo {
-			width: min(72%, 16rem);
+			width: min(72%, clamp(11rem, 34vh, 24rem));
 			margin-top: calc(clamp(5.5rem, 15vh, 8.5rem) - var(--edge));
 		}
 
@@ -324,7 +373,7 @@
 		.cta {
 			order: 1;
 			align-self: stretch;
-			width: min(100%, 26rem);
+			width: var(--column);
 			margin: auto auto 0;
 		}
 
@@ -332,7 +381,8 @@
 		.menu {
 			--shelf-rods: none;
 			order: 2;
-			width: min(100%, 26rem);
+			width: var(--column);
+			margin: 0;
 		}
 
 		.quote {

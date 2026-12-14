@@ -7,17 +7,18 @@
 	import Switchboard from './Switchboard.svelte';
 
 	interface Props {
-		/** The menu shelf, which the work lights (mirrored in the floor) are arranged around. */
+		/** The menu shelf and the logo, which the work lights (mirrored in the floor) are arranged around. */
 		over?: HTMLElement;
+		twin?: HTMLElement;
 	}
 
-	let { over }: Props = $props();
+	let { over, twin }: Props = $props();
 </script>
 
 <footer>
 	<Switchboard />
 	<div class="skirting" aria-hidden="true"></div>
-	<Floor {over} />
+	<Floor {over} {twin} />
 </footer>
 
 <style>

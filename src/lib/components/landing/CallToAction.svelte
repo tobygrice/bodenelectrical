@@ -105,15 +105,15 @@
 	}
 
 	/*
-	 * On one line, and kept inside the logo's side of the room (at least
-	 * 37vw wide, see Landing.svelte): the button runs to about 21.3em, so
-	 * 1.7vw clears it.
+	 * On one line, and kept inside the logo's side of the room
+	 * (`--brand-room`, see Landing.svelte): the button runs to about 21.3em.
+	 * On a short screen, where the logo's smaller, so is the button.
 	 */
 	.start {
 		padding: 1.15em 2em;
 		background: none;
 		color: #fff;
-		font-size: min(clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem), 1.7vw);
+		font-size: min(clamp(0.875rem, 0.68rem + 0.62vw, 1.25rem), var(--brand-room, 100vw) / 21.5, 3.5vh);
 		letter-spacing: 0.16em;
 		white-space: nowrap;
 	}
@@ -165,12 +165,16 @@
 		transition: transform 0.2s;
 	}
 
-	/* Phones held upright: the button spans the column, and gives way to the pair. */
-	@media (max-width: 48rem) and (orientation: portrait) {
+	/*
+	 * In the one-column layout (see Landing.svelte for when): the button spans
+	 * the column (`--column`), and gives way to the pair. Their lettering
+	 * grows with it, up to a point.
+	 */
+	@media (orientation: portrait), (max-width: 49rem) and (min-height: 34rem) {
 		.start {
 			justify-self: stretch;
 			padding-inline: 1em;
-			font-size: 0.875rem;
+			font-size: clamp(0.875rem, var(--column, 22rem) / 25, 1.1rem);
 		}
 
 		.pair {
@@ -184,7 +188,7 @@
 		.pair a {
 			gap: 0.6em;
 			padding: 1.1em 0.5em;
-			font-size: 0.8rem;
+			font-size: clamp(0.8rem, (var(--column, 22rem) - 0.75rem) / 27, 1rem);
 			letter-spacing: 0.1em;
 			white-space: nowrap;
 			opacity: 0;

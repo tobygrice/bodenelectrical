@@ -41,8 +41,10 @@ html[data-lights='off'] {
 }
 
 /*
- * Phones and tablets held upright, where everything lines up in one column,
- * are `(max-width: 48rem) and (orientation: portrait)` throughout.
+ * Where the landing lines up in one column, windows taller than they're wide
+ * (phones and tablets held upright, among others) or narrow ones that aren't
+ * too short, are `(orientation: portrait), (max-width: 49rem) and
+ * (min-height: 34rem)` throughout (see Landing.svelte).
  */
 
 /* Read out, but not shown. */
