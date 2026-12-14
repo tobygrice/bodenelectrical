@@ -221,6 +221,14 @@
 			/* Out to the screen's edges, and room either side to bring the end frames to the middle. */
 			margin-inline: calc(-1 * var(--edge));
 			padding-inline: calc((100cqi + 2 * var(--edge) - var(--place)) / 2);
+			/*
+			 * Scrolling sideways, it cuts off anything sticking out of it, so
+			 * there's room above for a frame lifted off the shelf, and its focus
+			 * ring (see Frame.svelte), without moving the shelf.
+			 */
+			--lift-room: 1rem;
+			margin-top: calc(-1 * var(--lift-room));
+			padding-top: var(--lift-room);
 			overflow-x: auto;
 			overscroll-behavior-x: contain;
 			scroll-snap-type: x mandatory;

@@ -13,7 +13,7 @@
 
 	interface Props {
 		project: Project;
-		/** Whether it's off the shelf, being looked at: it leaves a gap. */
+		/** Whether its photo's out, being looked at: the frame stays, empty, for it to go back into. */
 		away: boolean;
 		onopen: () => void;
 		/** Its photo, for the one taken down to fly from and back to. */
@@ -147,13 +147,9 @@
 			transform 0.3s;
 	}
 
-	/* Taken down to look at: an empty spot on the shelf, label and all. */
-	.away .frame {
+	/* Taken out to look at: the frame stays on the shelf, empty, till it's back. */
+	.away .cover {
 		visibility: hidden;
-	}
-
-	.away::after {
-		opacity: 0;
 	}
 
 	/* Lettered on the wall under the plank. */

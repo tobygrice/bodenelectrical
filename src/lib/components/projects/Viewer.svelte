@@ -1,7 +1,7 @@
 <!--
 	A project taken down off the shelf: its photos, big, to flick through,
-	and what the job was. The cover photo flies off the shelf to open it, and
-	back onto it to close.
+	and what the job was. The cover photo flies out of its frame on the shelf
+	to open it, and back into the frame (which stays put) to close.
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
@@ -199,7 +199,7 @@
 			]);
 		}
 		if (mine !== turn) return;
-		// Back on the shelf, under the cover as it lands; then gone.
+		// Back in its frame, under the cover as it lands; then gone.
 		away = undefined;
 		await tick();
 		dialog.close();
