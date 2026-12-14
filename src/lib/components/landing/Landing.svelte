@@ -89,10 +89,34 @@
 		--swap-at: 0.4s;
 		/* How far down the shelf hangs. */
 		--hang: clamp(4.5rem, 12vh, 8rem);
+		/*
+		 * How close the two sides come to the middle. Each side (the logo's on
+		 * the left, the shelf's and form's on the right) is this share of the
+		 * room's width, with the logo, shelf and form centred in it. Bigger
+		 * brings them in, closing the gap in between; 50% would close it
+		 * altogether, but they stop at `--cord-clear` from the middle.
+		 */
+		--spread: 44%;
 		/* Room either side of the bulb's cord, down the middle of the window. */
 		--cord-clear: clamp(2.5rem, 5vw, 5rem);
 		/* The shelf and the form under it: as wide as they can be, short of the cord. */
 		--work: min(clamp(18rem, 30vw, 30rem), 50% - var(--cord-clear));
+		/* The stacked logo, about 3:2. */
+		--logo: clamp(13rem, 24vw, 26rem);
+		/*
+		 * The two sides of the room, mirror images about the cord: the logo
+		 * centred in the left, the shelf and the form in the right. The work
+		 * light over the shelf has its twin mirrored on the left (see
+		 * panelLayout in pendant/render.ts), so it hangs right over the logo.
+		 * Each side's `--spread` of the room (or wider, if what's in it needs
+		 * the room), but never so wide it reaches into `--cord-clear`.
+		 */
+		--side: min(
+			max(var(--work) + 1.5rem, var(--logo) + 1.5rem, var(--spread)),
+			50% - var(--cord-clear)
+		);
+		/* Either side of the shelf and the form, centring them in the right. */
+		--inset: calc((var(--side) - var(--work)) / 2);
 		/*
 		 * The logo and the form sit this far below the middle of the space
 		 * under the shelf: less on short screens, where there's less to spare.
@@ -104,11 +128,13 @@
 		min-height: 100vh;
 		min-height: 100svh;
 		display: grid;
-		grid-template-columns: minmax(0, calc(50% - var(--cord-clear))) minmax(0, 1fr) var(--work);
+		grid-template-columns:
+			var(--side) minmax(0, 1fr)
+			var(--inset) var(--work) var(--inset);
 		grid-template-rows: auto 1fr;
 		grid-template-areas:
-			'. . menu'
-			'brand . work';
+			'. . . menu .'
+			'brand . . work .';
 		row-gap: clamp(1.5rem, 4vh, 2.5rem);
 		padding: var(--hang) var(--edge) var(--edge);
 		/* The shelf's rods run up out of the top. */
@@ -134,7 +160,8 @@
 
 	/*
 	 * The logo, with the button (then the phone number) and the cue under it,
-	 * all centred in the left half of the room, and level with the form.
+	 * all centred on the left side of the room, under the work light, and
+	 * level with the form.
 	 * (Centred with twice `--drop` above, they sit `--drop` lower.)
 	 */
 	.brand,
@@ -152,7 +179,7 @@
 	}
 
 	.logo {
-		width: min(100%, clamp(14rem, 34vw, 36rem));
+		width: min(100%, var(--logo));
 	}
 
 	/*

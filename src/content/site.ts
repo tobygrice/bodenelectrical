@@ -28,6 +28,6 @@ export default {
 	description: `Local electricians for homes and businesses: repairs, rewires, switchboard upgrades, lighting and new builds. Call or send us the details for a free quote.`,
 
 	/** Who made the website, on the floor at the very foot of the page, and a link to their site. */
-	credit: `Website designed and created by Toby Grice`,
+	credit: `Website designed and created by Toby Grice |`,
 	creditLink: `tobygrice.com`
 };

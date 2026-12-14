@@ -105,9 +105,9 @@
 	}
 
 	/*
-	 * On one line, and kept inside the left half of the room, short of the
-	 * cord (at least 37vw, see Landing.svelte): the button runs to about
-	 * 21.3em, so 1.7vw clears it.
+	 * On one line, and kept inside the logo's side of the room (at least
+	 * 37vw wide, see Landing.svelte): the button runs to about 21.3em, so
+	 * 1.7vw clears it.
 	 */
 	.start {
 		padding: 1.15em 2em;

@@ -214,30 +214,33 @@
 </div>
 
 <style>
+	/* How deep the floor is (taller if the small print needs it, on phones). */
 	.floor {
-		display: grid;
-		min-height: clamp(8rem, 24vh, 15rem);
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		min-height: clamp(4rem, 12vh, 7.5rem);
 		/* Until it's drawn. */
 		background: linear-gradient(#2b3651, #141a2a);
 	}
 
-	canvas,
-	.small-print {
-		grid-area: 1 / 1;
-	}
-
+	/*
+	 * Laid over the floor, so it's sized by the floor and never the other way
+	 * round. (In the flow, its width and height in pixels would set its shape:
+	 * drawn wide and short on a phone, then widened, it'd grow to match.)
+	 */
 	canvas {
+		position: absolute;
+		inset: 0;
 		display: block;
 		width: 100%;
 		height: 100%;
-		/* Sized by the floor, not by how many pixels it's drawn with. */
-		contain: size;
 	}
 
 	/* Along the front edge, in from the sides like everything else. */
 	.small-print {
 		position: relative;
-		align-self: end;
+		flex: 1;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;

@@ -1,6 +1,6 @@
 <!--
-	The logo, lettered on the wall: side by side, or stacked on phones (only
-	one is ever shown). It fills the width it's given.
+	The logo, lettered on the wall: stacked, the emblem on top and the name
+	beneath. It fills the width it's given.
 -->
 <script lang="ts">
 	import site from '$content/site';
@@ -15,12 +15,11 @@
 </script>
 
 <!--
-	Both are hidden from assistive tech, which gets the name from the heading:
-	otherwise the hidden one's title can be read out too.
+	Hidden from assistive tech, which gets the name from the heading:
+	otherwise the logo's own title can be read out too.
 -->
 {#snippet logo()}
-	<span class="wide" aria-hidden="true"><Logo /></span>
-	<span class="stacked" aria-hidden="true"><Logo stacked /></span>
+	<span class="art" aria-hidden="true"><Logo stacked /></span>
 {/snippet}
 
 <div class="brand">
@@ -41,12 +40,8 @@
 		);
 	}
 
-	.wide {
+	.art {
 		display: block;
-	}
-
-	.stacked {
-		display: none;
 	}
 
 	/* Above the light map (z 1), below the fixture (z 2): see PendantLight.svelte. */
@@ -57,16 +52,5 @@
 		pointer-events: none;
 		mix-blend-mode: screen;
 		opacity: calc(0.35 * var(--daylight, 0));
-	}
-
-	/* Phones held upright: the emblem on top, the name beneath. */
-	@media (max-width: 48rem) and (orientation: portrait) {
-		.wide {
-			display: none;
-		}
-
-		.stacked {
-			display: block;
-		}
 	}
 </style>
