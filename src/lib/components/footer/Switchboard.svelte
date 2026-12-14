@@ -58,7 +58,7 @@
 				</dl>
 			</div>
 
-			<nav class="circuits" aria-label="Site" data-has-calls>
+			<nav class="circuits" aria-label="Site">
 				<ul class="rail">
 					<li>
 						<a href="#home">

@@ -256,6 +256,13 @@
 		margin: 0;
 	}
 
+	/* Phones: clear of the bar along the bottom of the window (see MobileBar.svelte). */
+	@media (max-width: 48rem) and (orientation: portrait) {
+		.small-print {
+			padding-bottom: calc(clamp(1rem, 3vh, 1.6rem) + 4rem + env(safe-area-inset-bottom, 0px));
+		}
+	}
+
 	a {
 		border-radius: 2px;
 		color: #dbe2ee;

@@ -1,32 +1,37 @@
 <!--
-	Phones only: a slim bar along the bottom of the window, to call or go to
-	the quote form. It keeps out of the way while anything with its own way
-	to call or get a quote is on screen (marked `data-has-calls`: the buttons
-	on the landing, the form, the switchboard's breakers), and shows the rest
-	of the time.
+	Phones only: a slim bar along the bottom of the window, to call, or to go
+	to the quote form and start typing. It's there all the time, but for while
+	the same two buttons on the landing (marked `data-landing-calls`, in
+	CallToAction.svelte) are on screen. The floor leaves room for it at the
+	foot of the page (see Floor.svelte).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import quote from '$content/quote';
 	import site from '$content/site';
 	import { telLink } from '$lib/format';
-	import { QUOTE_ID } from '$lib/quote/navigate';
+	import { QUOTE_ID, goToQuote } from '$lib/quote/navigate';
 
 	let shown = $state(false);
 
 	onMount(() => {
-		const watched = document.querySelectorAll('[data-has-calls]');
-		const inView = new Set<Element>();
-		const observer = new IntersectionObserver((entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) inView.add(entry.target);
-				else inView.delete(entry.target);
-			}
-			shown = inView.size === 0;
+		const landing = document.querySelector('[data-landing-calls]');
+		if (!landing) {
+			shown = true;
+			return;
+		}
+		const observer = new IntersectionObserver(([entry]) => {
+			shown = !entry.isIntersecting;
 		});
-		for (const element of watched) observer.observe(element);
+		observer.observe(landing);
 		return () => observer.disconnect();
 	});
+
+	/** Straight into the form's first box, ready to type. */
+	function startQuote(event: MouseEvent) {
+		event.preventDefault();
+		goToQuote({ typing: true });
+	}
 </script>
 
 <div class="bar" class:shown inert={!shown}>
@@ -38,7 +43,7 @@
 		</svg>
 		Call
 	</a>
-	<a class="quote" href="#{QUOTE_ID}">{quote.link}</a>
+	<a class="quote" href="#{QUOTE_ID}" onclick={startQuote}>{quote.link}</a>
 </div>
 
 <style>
