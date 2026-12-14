@@ -343,7 +343,7 @@
 		background: none;
 		overflow: hidden;
 		color: #ccd6e8;
-		font: 400 clamp(1rem, 0.96rem + 0.15vw, 1.0625rem) / 1.7 system-ui, sans-serif;
+		font: 400 clamp(1rem, 0.96rem + 0.15vw, 1.0625rem) / 1.7 var(--font-body);
 	}
 
 	dialog[open] {
@@ -527,7 +527,8 @@
 		margin: 0 0 1.25rem;
 		color: #f6f8fb;
 		font: 700 clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem) / 1.15 var(--font-display);
-		font-stretch: 112%;
+		font-stretch: 104%;
+		letter-spacing: -0.005em;
 		text-wrap: balance;
 	}
 

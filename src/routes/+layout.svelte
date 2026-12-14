@@ -1,7 +1,9 @@
 <script lang="ts">
 	import '../app.css';
-	// Saira, expanded: squared and rounded like the logo's lettering (--font-display).
-	import '@fontsource-variable/saira/wdth.css';
+	// Archivo, for headings and labels, in widths up to expanded (--font-display);
+	// Inter for reading (--font-body). See app.css.
+	import '@fontsource-variable/archivo/wdth.css';
+	import '@fontsource-variable/inter';
 	import favicon from '$lib/assets/favicon.svg';
 	import { dev } from '$app/environment';
 	import { injectAnalytics } from '@vercel/analytics/sveltekit';

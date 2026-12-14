@@ -7,6 +7,7 @@ body {
 
 body {
 	overscroll-behavior: none;
+	font-family: var(--font-body);
 }
 
 /* Shared by the whole site. Everything else lives with the component it styles. */
@@ -15,8 +16,10 @@ body {
 	--edge: clamp(1.25rem, 4.5vw, 4.5rem);
 	/* The wall's colour under full light; the light map (see PendantLight.svelte) darkens it. */
 	--wall: #071a48;
-	/* Saira, expanded: squared and rounded like the logo's lettering. */
-	--font-display: 'Saira Variable', system-ui, sans-serif;
+	/* Headings and labels: Archivo, a sturdy grotesque, set wide for labels like the logo's. */
+	--font-display: 'Archivo Variable', system-ui, sans-serif;
+	/* Everything there is to read. */
+	--font-body: 'Inter Variable', system-ui, sans-serif;
 	/* How far out from the wall things on the floor stand: see Floor.svelte. */
 	--floor-inset: clamp(0.5rem, 1.2vw, 1rem);
 	/* How deep the floor at the foot of the page is, on screen. */

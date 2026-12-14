@@ -101,7 +101,7 @@
 	.title {
 		margin: 0.7rem 0.15rem 0.35rem;
 		font: 600 clamp(0.9rem, 0.8rem + 0.6cqi, 1.05rem) / 1.2 var(--font-display);
-		font-stretch: 112%;
+		font-stretch: 104%;
 	}
 
 	.meta {

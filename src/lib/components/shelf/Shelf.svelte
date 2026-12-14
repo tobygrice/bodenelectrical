@@ -108,9 +108,8 @@
 		padding-left: 0.2em;
 		transform: translateX(-50%);
 		white-space: nowrap;
-		font:
-			600 var(--label-size) / 1.25 system-ui,
-			sans-serif;
+		font: 600 var(--label-size) / 1.25 var(--font-display);
+		font-stretch: 112%;
 		letter-spacing: 0.2em;
 		text-align: center;
 		text-transform: uppercase;

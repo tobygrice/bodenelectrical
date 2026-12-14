@@ -49,7 +49,7 @@
 		padding-right: calc(var(--edge) + var(--shelf-width) + var(--gutter));
 		background: var(--wall);
 		color: #ccd6e8;
-		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 system-ui, sans-serif;
+		font: 400 clamp(1rem, 0.94rem + 0.25vw, 1.125rem) / 1.7 var(--font-body);
 	}
 
 	/* With a soft shadow along the foot of the wall, where it meets the floor. */
@@ -92,7 +92,8 @@
 		margin: 0;
 		color: #f6f8fb;
 		font: 700 clamp(1.75rem, 1.2rem + 2vw, 2.75rem) / 1.15 var(--font-display);
-		font-stretch: 112%;
+		font-stretch: 104%;
+		letter-spacing: -0.005em;
 		text-wrap: balance;
 	}
 

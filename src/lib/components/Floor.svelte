@@ -281,9 +281,8 @@
 				max(0px, (100% - 2 * var(--edge) - var(--shelf-width) - clamp(1.5rem, 4vw, 4rem) - 72rem) / 2)
 		);
 		color: #b6bfcd;
-		font: 500 0.78rem / 1.5 var(--font-display);
-		font-stretch: 110%;
-		letter-spacing: 0.04em;
+		font: 500 0.78rem / 1.5 var(--font-body);
+		letter-spacing: 0.01em;
 		text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 	}
 
