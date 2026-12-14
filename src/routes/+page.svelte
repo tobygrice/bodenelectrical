@@ -7,7 +7,6 @@
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import site from '$content/site';
-	import MobileBar from '$lib/components/MobileBar.svelte';
 	import PendantLight from '$lib/components/PendantLight.svelte';
 	import Footer from '$lib/components/footer/Footer.svelte';
 	import Landing from '$lib/components/landing/Landing.svelte';
@@ -84,8 +83,6 @@
 	and the light they cast on whatever's on screen.
 -->
 <PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} lit={startLit} />
-
-<MobileBar />
 
 <div class="grain" aria-hidden="true"></div>
 
