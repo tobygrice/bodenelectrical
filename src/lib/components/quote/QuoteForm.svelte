@@ -10,20 +10,22 @@
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import quote from '$content/quote';
 	import site from '$content/site';
 	import { telLink } from '$lib/format';
-	import { QUOTE_ID } from '$lib/quote/navigate';
 	import { shrink } from '$lib/quote/photos';
 	import {
 		checkFields,
 		checkPhotos,
 		FIELDS,
+		isRequired,
 		MAX_PHOTOS,
 		readFields,
 		type FieldName,
 		type FieldProblems
 	} from '$lib/quote/rules';
+	import { headingId, SECTIONS } from '$lib/sections';
 
 	const id = $props.id();
 
@@ -49,6 +51,14 @@
 	/** Each print leans a little differently, as if dropped on the panel. */
 	const TILTS = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.9];
 
+	/** The one-line boxes: what's typed in each, and what a browser can fill it in with. */
+	const INPUTS: Record<Exclude<FieldName, 'job'>, HTMLInputAttributes> = {
+		name: { type: 'text', autocomplete: 'name' },
+		phone: { type: 'tel', autocomplete: 'tel' },
+		email: { type: 'email', autocomplete: 'email' },
+		suburb: { type: 'text', autocomplete: 'address-level2' }
+	};
+
 	onMount(() => {
 		enhanced = true;
 		readyAt = Date.now();
@@ -59,6 +69,18 @@
 
 	const fieldId = (name: FieldName) => `${id}-${name}`;
 	const problemId = (name: FieldName) => `${id}-${name}-problem`;
+
+	/** What every box has, whatever kind it is. */
+	function field(name: FieldName) {
+		return {
+			id: fieldId(name),
+			name,
+			required: isRequired(name),
+			'aria-invalid': problems[name] ? ('true' as const) : undefined,
+			'aria-describedby': problems[name] ? problemId(name) : undefined,
+			oninput: () => recheck(name)
+		};
+	}
 
 	/** Once a box has been marked wrong, it's checked again as it's changed. */
 	function recheck(name: FieldName) {
@@ -71,13 +93,15 @@
 		const files = [...(input.files ?? [])];
 		// So picking the same photo again still counts as a change.
 		input.value = '';
-		photoProblem = undefined;
-		const room = MAX_PHOTOS - photos.length - shrinking;
-		if (files.length > room) {
-			photoProblem = `Up to ${MAX_PHOTOS} photos, so only the first ${room} ${room === 1 ? 'was' : 'were'} added.`;
-		}
-		for (const file of files.slice(0, Math.max(room, 0))) {
-			shrinking++;
+		const room = Math.max(MAX_PHOTOS - photos.length - shrinking, 0);
+		photoProblem =
+			files.length > room
+				? `Up to ${MAX_PHOTOS} photos, so only the first ${room} ${room === 1 ? 'was' : 'were'} added.`
+				: undefined;
+		const taking = files.slice(0, room);
+		// Their places kept from the start, so photos picked while these shrink can't take them.
+		shrinking += taking.length;
+		for (const file of taking) {
 			try {
 				const small = await shrink(file);
 				photos.push({ file: small, url: URL.createObjectURL(small) });
@@ -149,9 +173,9 @@
 	{/if}
 {/snippet}
 
-<section class="panel" id={QUOTE_ID} aria-labelledby="{QUOTE_ID}-title">
+<section class="panel" id={SECTIONS.quote} aria-labelledby={headingId(SECTIONS.quote)}>
 	<div class="head">
-		<h2 class="plate" id="{QUOTE_ID}-title" tabindex="-1">{quote.heading}</h2>
+		<h2 class="plate" id={headingId(SECTIONS.quote)} tabindex="-1">{quote.heading}</h2>
 		{#if status !== 'sent'}
 			<p class="intro">{quote.intro} {@render phoneLink()}.</p>
 		{/if}
@@ -176,79 +200,19 @@
 			bind:this={form}
 		>
 			<div class="fields">
-				<div class="field">
-					<label for={fieldId('name')}>{quote.name}</label>
-					<input
-						id={fieldId('name')}
-						name="name"
-						type="text"
-						autocomplete="name"
-						required
-						aria-invalid={problems.name ? 'true' : undefined}
-						aria-describedby={problems.name ? problemId('name') : undefined}
-						oninput={() => recheck('name')}
-					/>
-					{@render problem('name')}
-				</div>
-
-				<div class="field">
-					<label for={fieldId('phone')}>{quote.phone}</label>
-					<input
-						id={fieldId('phone')}
-						name="phone"
-						type="tel"
-						autocomplete="tel"
-						required
-						aria-invalid={problems.phone ? 'true' : undefined}
-						aria-describedby={problems.phone ? problemId('phone') : undefined}
-						oninput={() => recheck('phone')}
-					/>
-					{@render problem('phone')}
-				</div>
-
-				<div class="field">
-					<label for={fieldId('email')}>{quote.email} <span class="optional">(optional)</span></label>
-					<input
-						id={fieldId('email')}
-						name="email"
-						type="email"
-						autocomplete="email"
-						aria-invalid={problems.email ? 'true' : undefined}
-						aria-describedby={problems.email ? problemId('email') : undefined}
-						oninput={() => recheck('email')}
-					/>
-					{@render problem('email')}
-				</div>
-
-				<div class="field">
-					<label for={fieldId('suburb')}>{quote.suburb}</label>
-					<input
-						id={fieldId('suburb')}
-						name="suburb"
-						type="text"
-						autocomplete="address-level2"
-						required
-						aria-invalid={problems.suburb ? 'true' : undefined}
-						aria-describedby={problems.suburb ? problemId('suburb') : undefined}
-						oninput={() => recheck('suburb')}
-					/>
-					{@render problem('suburb')}
-				</div>
-
-				<div class="field wide">
-					<label for={fieldId('job')}>{quote.job}</label>
-					<textarea
-						id={fieldId('job')}
-						name="job"
-						rows="3"
-						placeholder={quote.jobHint}
-						required
-						aria-invalid={problems.job ? 'true' : undefined}
-						aria-describedby={problems.job ? problemId('job') : undefined}
-						oninput={() => recheck('job')}
-					></textarea>
-					{@render problem('job')}
-				</div>
+				{#each FIELDS as name (name)}
+					<div class="field" class:wide={name === 'job'}>
+						<label for={fieldId(name)}>
+							{quote[name]}{#if !isRequired(name)}{' '}<span class="optional">(optional)</span>{/if}
+						</label>
+						{#if name === 'job'}
+							<textarea {...field(name)} rows="3" placeholder={quote.jobHint}></textarea>
+						{:else}
+							<input {...field(name)} {...INPUTS[name]} />
+						{/if}
+						{@render problem(name)}
+					</div>
+				{/each}
 			</div>
 
 			{#if photos.length > 0 || shrinking > 0}

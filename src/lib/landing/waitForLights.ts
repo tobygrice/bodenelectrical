@@ -4,6 +4,7 @@
  * the shelf, the cue, tabbing past the landing. Then links further down the
  * page glide there.
  */
+import { prefersReducedMotion } from '$lib/motion';
 
 /** Keys that would scroll down the page. (Space too, without Shift.) */
 const SCROLL_KEYS = ['ArrowDown', 'PageDown', 'End'];
@@ -27,7 +28,7 @@ interface Options {
 export function waitForLights({ room, isHeld, getToWork }: Options): () => void {
 	const root = document.documentElement;
 	const locked = () => root.dataset.lights === 'off';
-	const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reducedMotion = prefersReducedMotion();
 
 	/** Scrolling down with a wheel or trackpad. */
 	function onWheel(e: WheelEvent) {

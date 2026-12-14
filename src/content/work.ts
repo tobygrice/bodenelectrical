@@ -3,5 +3,8 @@
  * Change the words between the `backticks`.
  */
 export default {
+	/** The section's name: on the menu shelf, and over the heading. */
+	label: `Our work`,
+
 	heading: `Recent projects`
 };

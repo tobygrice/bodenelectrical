@@ -47,6 +47,18 @@ html[data-lights='off'] {
  * (min-height: 34rem)` throughout (see Landing.svelte).
  */
 
+/*
+ * Stands off the wall, so it casts a shadow on it: from the bulb, then from
+ * the work lights. PendantLight.svelte works the shadow out and sets it on
+ * the element as `--shadow-x`, `-y`, `-blur` and `-alpha`, so it has to be
+ * one of those it's given (its `target`, or among its `casters`).
+ */
+.casts-shadow {
+	filter: drop-shadow(
+		var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
+	);
+}
+
 /* Read out, but not shown. */
 .visually-hidden {
 	position: absolute;

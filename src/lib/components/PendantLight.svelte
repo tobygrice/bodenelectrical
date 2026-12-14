@@ -1,7 +1,15 @@
+<!--
+	The light in the room: the bulb on its cord (grab it and swing it about),
+	then the work lights it gives way to; the light they cast on the page, and
+	the shadows; and the torch, when the safety switch trips them out. The
+	sums behind it all are in src/lib/pendant.
+-->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from '$lib/motion';
 	import { Filament } from '$lib/pendant/filament';
 	import { mains } from '$lib/pendant/mains.svelte';
+	import { clamp } from '$lib/pendant/maths';
 	import { OverheadLights } from '$lib/pendant/overhead';
 	import { PanelLights } from '$lib/pendant/panels';
 	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
@@ -113,7 +121,7 @@
 		if (!lightCtx || !fixtureCtx) return;
 
 		const startLit = lit;
-		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const reducedMotion = prefersReducedMotion();
 		const filament = new Filament({ gentle: reducedMotion });
 		const overhead = new OverheadLights({ gentle: reducedMotion });
 		// Simulated for the most panels a layout has; a single panel uses the first.
@@ -502,6 +510,8 @@
 			struck = true;
 			for (const resolve of waiting) resolve();
 			waiting = [];
+			// Tripped while they were still coming on (which `power` ignores): out they go.
+			if (!mains.live) power?.(false);
 		}
 
 		start = () => {
@@ -817,10 +827,6 @@
 		const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
 		return match ? [1, 2, 3].map((i) => parseInt(match[i], 16)) : null;
 	}
-
-	function clamp(v: number, min: number, max: number) {
-		return Math.min(Math.max(v, min), max);
-	}
 </script>
 
 <canvas class="light-map" bind:this={lightCanvas} aria-hidden="true"></canvas>
@@ -877,7 +883,6 @@
 		bottom: 0;
 	}
 
-	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */
 	/*
 	 * The dark, on the page instead (see handOver): over it like the light
 	 * map, but from the top of the page down, scrolling with it.
@@ -893,6 +898,7 @@
 		pointer-events: none;
 	}
 
+	/* The light map covers the page (and anything lit by the bulb); the fixture sits on top. */
 	.light-map {
 		z-index: 1;
 		mix-blend-mode: multiply;

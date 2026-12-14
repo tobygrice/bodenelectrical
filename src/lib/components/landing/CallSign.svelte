@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import site from '$content/site';
+	import Handset from '$lib/components/Handset.svelte';
 	import { telLink } from '$lib/format';
 
 	interface Props {
@@ -19,11 +20,7 @@
 
 {#snippet sign()}
 	<span class="label">
-		<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
-			<path
-				d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
-			/>
-		</svg>
+		<Handset size="1.25em" />
 		{site.callToAction}
 	</span>
 	<span class="number">{site.phone}</span>
@@ -31,7 +28,7 @@
 
 <!-- Stacked in a single grid cell. -->
 <div class="sign" class:working>
-	<a class="call" href={telLink(site.phone)} bind:this={element}>
+	<a class="call casts-shadow" href={telLink(site.phone)} bind:this={element}>
 		{@render sign()}
 	</a>
 	<!-- Lifts the number a touch under the work lights, like the logo's (see Brand.svelte). -->
@@ -58,9 +55,6 @@
 		color: #eef1f6;
 		text-decoration: none;
 		visibility: hidden;
-		filter: drop-shadow(
-			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
-		);
 	}
 
 	/* Visible straight away, so it can take focus; its lettering rises in below. */
@@ -76,7 +70,6 @@
 		pointer-events: none;
 		mix-blend-mode: screen;
 		opacity: calc(0.35 * var(--daylight, 0));
-		filter: none;
 	}
 
 	.call:focus-visible {
@@ -143,15 +136,6 @@
 			color: #fff;
 			background-size: 100% 2px;
 		}
-	}
-
-	.handset {
-		width: 1.25em;
-		height: 1.25em;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linejoin: round;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

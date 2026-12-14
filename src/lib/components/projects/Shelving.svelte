@@ -15,8 +15,8 @@
 	Back (or a phone's back gesture) puts it back on the shelf.
 -->
 <script lang="ts">
-	import type { Component } from 'svelte';
-	import { pushState } from '$app/navigation';
+	import { onMount, type Component } from 'svelte';
+	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Project } from '$lib/projects';
 	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
@@ -53,6 +53,20 @@
 
 	/** How many gaps the last shelf has, with this many to a shelf. */
 	const gaps = (perShelf: number) => (perShelf - (projects.length % perShelf)) % perShelf;
+
+	/*
+	 * Coming back to the page (a refresh, or Back from another site) starts
+	 * over with every project on its shelf. But the browser still remembers
+	 * the one that was down, and coming back to this step later (by putting
+	 * another back) would bring it out again, unasked. So forget it: once the
+	 * router's running, which it isn't, quite, as the page mounts.
+	 */
+	onMount(() => {
+		const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+		if (arrival?.type !== 'reload' && arrival?.type !== 'back_forward') return;
+		const timer = setTimeout(() => replaceState(location.href, {}));
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <div class="shelving">

@@ -1,3 +1,4 @@
+import { clamp, smoothstep } from './maths';
 import type { Pendant } from './physics';
 
 /**
@@ -33,6 +34,9 @@ export interface LightState {
 	ambient: number;
 }
 
+/** The light bouncing around the blue room is a little blue itself: each channel's share of `ambient`. */
+const AMBIENT_TINT = [0.9, 1, 1.3] as const;
+
 export interface LightModel {
 	/** How far in front of the wall the bulb hangs, px. Larger = broader pool of light. */
 	distance: number;
@@ -44,13 +48,13 @@ export interface LightModel {
  * `h` in front of it (inverse square × cosine), normalised to 1 directly in
  * front of the bulb.
  */
-export function irradiance(d: number, h: number) {
+function irradiance(d: number, h: number) {
 	const q = d / h;
 	return (1 + q * q) ** -1.5;
 }
 
 /** Tone-map linear light into 0..1. */
-export function expose(e: number, exposure: number) {
+function expose(e: number, exposure: number) {
 	return 1 - Math.exp(-e * exposure);
 }
 
@@ -79,8 +83,8 @@ export function drawLightMap(
 ) {
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	ctx.globalCompositeOperation = 'source-over';
-	const a = light.ambient;
-	ctx.fillStyle = rgba(a * 0.9, a, a * 1.3);
+	const [r, g, b] = lightOn(light, 0);
+	ctx.fillStyle = rgba(r, g, b);
 	ctx.fillRect(0, 0, width, height);
 	if (light.luminance >= 0.001) drawBulbLight(ctx, width, height, light, model);
 	if (daylight > 0) drawOverheadLight(ctx, width, height, panels, daylight);
@@ -135,7 +139,7 @@ export function drawTorch(
  * each of those, added up, matches the canvas exactly.
  */
 export function torchBackground(x: number, y: number, radius: number, ambient: number) {
-	const base = [ambient * 0.9, ambient, ambient * 1.3];
+	const base = AMBIENT_TINT.map((share) => ambient * share);
 	const beam = (t: number) => {
 		for (let i = 1; i < BEAM.length; i++) {
 			const [t0, a0] = BEAM[i - 1];
@@ -427,13 +431,7 @@ function drawPanels(
 		ctx.fill();
 
 		// Diffuser: pale plastic when off, glowing when on.
-		const a = light.ambient;
-		const [cr, cg, cb] = light.color;
-		const off = [
-			DIFFUSER[0] * (a * 0.9 + v * cr),
-			DIFFUSER[1] * (a + v * cg),
-			DIFFUSER[2] * (a * 1.3 + v * cb)
-		];
+		const off = lightOn(light, v).map((l, k) => DIFFUSER[k] * l);
 		const mix = (k: number) => off[k] + (DIFFUSER_LIT[k] - off[k]) * on;
 		ctx.fillStyle = rgba(mix(0), mix(1), mix(2));
 		ctx.beginPath();
@@ -701,31 +699,21 @@ function drawBulb(
 	ctx.restore();
 }
 
+/** The light falling on a surface, per channel: the room's, plus `v` of the bulb's direct light. */
+function lightOn(light: LightState, v: number): number[] {
+	return AMBIENT_TINT.map((share, k) => light.ambient * share + v * light.color[k]);
+}
+
 /** Colour of a surface with the given albedo, lit by ambient plus `v` of the bulb's direct light. */
 function shade(albedo: readonly number[], light: LightState, v: number, alpha = 1) {
-	const a = light.ambient;
-	const [cr, cg, cb] = light.color;
-	return rgba(
-		albedo[0] * (a * 0.9 + v * cr),
-		albedo[1] * (a + v * cg),
-		albedo[2] * (a * 1.3 + v * cb),
-		alpha
-	);
+	const [r, g, b] = lightOn(light, v);
+	return rgba(albedo[0] * r, albedo[1] * g, albedo[2] * b, alpha);
 }
 
 function rgba(r: number, g: number, b: number, a = 1) {
-	return `rgba(${to255(r)},${to255(g)},${to255(b)},${Math.min(Math.max(a, 0), 1).toFixed(3)})`;
+	return `rgba(${to255(r)},${to255(g)},${to255(b)},${clamp(a, 0, 1).toFixed(3)})`;
 }
 
 function to255(v: number) {
-	return Math.round(Math.min(Math.max(v, 0), 1) * 255);
-}
-
-function clamp(v: number, min: number, max: number) {
-	return Math.min(Math.max(v, min), max);
-}
-
-function smoothstep(a: number, b: number, v: number) {
-	const t = Math.min(Math.max((v - a) / (b - a), 0), 1);
-	return t * t * (3 - 2 * t);
+	return Math.round(clamp(v, 0, 1) * 255);
 }

@@ -8,11 +8,17 @@
  */
 import { json } from '@sveltejs/kit';
 import { dev } from '$app/environment';
+import quote from '$content/quote';
 import site from '$content/site';
 import { checkFields, checkPhotos, MIN_FILL_TIME, readFields } from '$lib/quote/rules';
-import { sendEmail } from '$lib/server/mail';
+import { escapeHtml } from '$lib/server/html';
+import { sendEmail, type Email } from '$lib/server/mail';
 import { quoteEmail } from '$lib/server/quote-email';
 import type { RequestHandler } from './$types';
+
+/** The same words the form shows (see src/content/quote.ts). */
+const SENT = `${quote.thanksHeading}. ${quote.thanks} ${site.phone}.`;
+const NOT_SENT = `${quote.failed} ${site.phone}.`;
 
 export const POST: RequestHandler = async ({ request }) => {
 	const wantsJson = request.headers.get('accept')?.includes('application/json') ?? false;
@@ -33,7 +39,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	 */
 	const elapsed = Number(data.get('elapsed'));
 	if (String(data.get('website') ?? '') || (data.has('elapsed') && !(elapsed >= MIN_FILL_TIME))) {
-		return reply(true, 200, `Thanks, we've got it.`);
+		return reply(true, 200, SENT);
 	}
 
 	const fields = readFields(data);
@@ -46,41 +52,45 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	const email = await quoteEmail(fields, photos);
 	const result = await sendEmail(email);
-	if (result.sent) return reply(true, 200, `Thanks, we've got it.`);
+	if (result.sent) return reply(true, 200, SENT);
 
 	if (result.reason === 'not-connected' && dev) {
 		// Nothing to send it with yet: show what would have gone, and carry on.
-		console.info(
-			[
-				'\n[quote] Email isn\'t connected yet (see src/lib/server/mail.ts). This would have been sent:',
-				`From: ${email.from}`,
-				`To: ${email.to}`,
-				`Reply-To: ${email.replyTo ?? '(none)'}`,
-				`Subject: ${email.subject}`,
-				'',
-				email.text,
-				...email.attachments.map((a) => `  + ${a.filename} (${Math.round(a.content.length / 1024)} KB)`),
-				''
-			].join('\n')
-		);
-		return reply(true, 200, `Thanks, we've got it.`);
+		console.info(preview(email));
+		return reply(true, 200, SENT);
 	}
 
 	console.error('[quote] Not sent:', result.reason === 'failed' ? result.detail : result.reason);
-	return reply(false, 503, `Sorry, that didn't send. Please call us on ${site.phone}.`);
+	return reply(false, 503, NOT_SENT);
 };
 
+/** The email, as it would have been sent, for the terminal. */
+function preview(email: Email): string {
+	return [
+		"\n[quote] Email isn't connected yet (see src/lib/server/mail.ts). This would have been sent:",
+		`From: ${email.from}`,
+		`To: ${email.to}`,
+		`Reply-To: ${email.replyTo ?? '(none)'}`,
+		`Subject: ${email.subject}`,
+		'',
+		email.text,
+		...email.attachments.map((a) => `  + ${a.filename} (${Math.round(a.content.length / 1024)} KB)`),
+		''
+	].join('\n');
+}
+
 /** A plain page to land on, for browsers without JavaScript. */
-function page(ok: boolean, status: number, message: string) {
+function page(ok: boolean, status: number, message: string): Response {
+	const name = escapeHtml(site.name);
 	const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${ok ? 'Thanks' : 'Not sent'} | ${site.name}</title>
+<title>${ok ? 'Thanks' : 'Not sent'} | ${name}</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#071a48;color:#eef2f8;font:17px/1.6 system-ui,sans-serif">
 <main style="max-width:30rem;padding:2rem">
-<p>${message.replace(/</g, '&lt;')}</p>
-<p><a href="/" style="color:#29a8ef">Back to ${site.name}</a></p>
+<p>${escapeHtml(message)}</p>
+<p><a href="/" style="color:#29a8ef">Back to ${name}</a></p>
 </main>
 </body>
 </html>`;

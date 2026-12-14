@@ -7,12 +7,14 @@
 	does, for people to find out: it trips the work lights out, and back on.
 -->
 <script lang="ts">
+	import contact from '$content/contact';
 	import quote from '$content/quote';
 	import site from '$content/site';
 	import Logo from '$lib/components/Logo.svelte';
 	import { telLink } from '$lib/format';
 	import { mains } from '$lib/pendant/mains.svelte';
-	import { QUOTE_ID, goToQuote } from '$lib/quote/navigate';
+	import { goToQuote } from '$lib/quote/navigate';
+	import { headingId, SECTIONS } from '$lib/sections';
 
 	/** Straight into the form's first box, ready to type. */
 	function startQuote(event: MouseEvent) {
@@ -28,15 +30,15 @@
 	</span>
 {/snippet}
 
-<section class="wall" id="contact" aria-labelledby="contact-title">
-	<h2 class="visually-hidden" id="contact-title">Contact</h2>
+<section class="wall" id={SECTIONS.contact} aria-labelledby={headingId(SECTIONS.contact)}>
+	<h2 class="visually-hidden" id={headingId(SECTIONS.contact)}>{contact.label}</h2>
 
 	<div class="enclosure">
 		<div class="chassis">
 			<!-- Black traffolyte, engraved through to the white underneath. -->
 			<div class="plate">
 				<div class="plate-logo">
-					<Logo title={site.name} />
+					<Logo />
 				</div>
 				<dl class="details">
 					<div class="row phone">
@@ -61,14 +63,14 @@
 			<nav class="circuits" aria-label="Site">
 				<ul class="rail">
 					<li>
-						<a href="#home">
+						<a href="#{SECTIONS.home}">
 							<span class="tag" aria-hidden="true">Main switch</span>
 							{@render breaker('63A', true)}
 							<span class="circuit">Back to top</span>
 						</a>
 					</li>
 					<li>
-						<a href="#{QUOTE_ID}" onclick={startQuote}>
+						<a href="#{SECTIONS.quote}" onclick={startQuote}>
 							{@render breaker('C20')}
 							<span class="circuit">{quote.link}</span>
 						</a>

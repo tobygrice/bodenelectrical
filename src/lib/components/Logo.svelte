@@ -5,12 +5,14 @@
 	assets/boden-electrical-stacked-dark.svg), for narrow spaces.
 -->
 <script lang="ts">
+	import site from '$content/site';
+
 	interface Props {
-		title?: string;
+		/** The emblem over the wordmark, rather than beside it. */
 		stacked?: boolean;
 	}
 
-	let { title = 'Boden Electrical', stacked = false }: Props = $props();
+	let { stacked = false }: Props = $props();
 	const id = $props.id();
 
 	/*
@@ -32,7 +34,7 @@
 	role="img"
 	aria-labelledby="{id}-title"
 >
-	<title id="{id}-title">{title}</title>
+	<title id="{id}-title">{site.name}</title>
 	<defs>
 		<linearGradient id="{id}-blue" x1="0" y1="0" x2="1" y2="1">
 			<stop stop-color="#347ff5" />

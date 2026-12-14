@@ -8,8 +8,10 @@
 	import { tick } from 'svelte';
 	import quote from '$content/quote';
 	import site from '$content/site';
+	import Handset from '$lib/components/Handset.svelte';
 	import { telLink } from '$lib/format';
-	import { QUOTE_ID } from '$lib/quote/navigate';
+	import { quoteHeading } from '$lib/quote/navigate';
+	import { SECTIONS } from '$lib/sections';
 
 	interface Props {
 		/** Whether the lights are coming on (or are on). */
@@ -33,9 +35,7 @@
 		if (working && button && document.activeElement === button) {
 			tick().then(() => {
 				const next =
-					pair && getComputedStyle(pair).display !== 'none'
-						? pair.querySelector('a')
-						: document.getElementById(`${QUOTE_ID}-title`);
+					pair && getComputedStyle(pair).display !== 'none' ? pair.querySelector('a') : quoteHeading();
 				next?.focus({ preventScroll: true });
 			});
 		}
@@ -54,14 +54,10 @@
 	<!-- Phones only. -->
 	<div class="pair" bind:this={pair}>
 		<a class="call" href={telLink(site.phone)}>
-			<svg class="handset" viewBox="0 0 24 24" aria-hidden="true">
-				<path
-					d="M6.6 2.6 9.4 5.4a1.5 1.5 0 0 1 0 2.1L7.9 9a11.5 11.5 0 0 0 7.1 7.1l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.8 2.8a1.5 1.5 0 0 1 0 2.1l-1.6 1.6c-1 1-2.6 1.3-3.9.7A19 19 0 0 1 2.2 8.1c-.6-1.3-.3-2.9.7-3.9l1.6-1.6a1.5 1.5 0 0 1 2.1 0Z"
-				/>
-			</svg>
+			<Handset />
 			Call
 		</a>
-		<a class="quote" href="#{QUOTE_ID}">
+		<a class="quote" href="#{SECTIONS.quote}">
 			{quote.link}
 			<svg class="down" viewBox="0 0 14 8" aria-hidden="true">
 				<polyline points="1.5,1.5 7,6.5 12.5,1.5" />
@@ -225,15 +221,6 @@
 		.working .pair a + a {
 			transition-delay: calc(var(--swap-at) + 0.42s);
 		}
-	}
-
-	.handset {
-		width: 1.2em;
-		height: 1.2em;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linejoin: round;
 	}
 
 	.down {

@@ -4,11 +4,12 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { headingId } from '$lib/sections';
 
 	interface Props {
 		/** For links to it, like the shelf's: `#about`. */
 		id: string;
-		/** The little label over the heading. */
+		/** The little label over the heading: the section's name. */
 		eyebrow: string;
 		heading: string;
 		/** The words, beside the heading where there's room. */
@@ -19,11 +20,11 @@
 	let { id, eyebrow, heading, children, wide }: Props = $props();
 </script>
 
-<section class="section" {id} aria-labelledby="{id}-title">
+<section class="section" {id} aria-labelledby={headingId(id)}>
 	<div class="inner">
 		<div class="head">
 			<p class="eyebrow">{eyebrow}</p>
-			<h2 id="{id}-title">{heading}</h2>
+			<h2 id={headingId(id)}>{heading}</h2>
 		</div>
 		{#if children}
 			<div class="prose">

@@ -18,11 +18,16 @@
  *    post the email to the service's API, base64-encoding the attachments.
  */
 
-/** Where quote requests go. */
-export const QUOTE_TO = 'james@bodenelectrical.com.au';
+import site from '$content/site';
 
-/** Who they come from. Replying goes to the customer instead (see `replyTo`). */
-export const QUOTE_FROM = 'Boden Electrical website <www@bodenelectrical.com.au>';
+/** Where quote requests go: the business's email address (see src/content/site.ts). */
+export const QUOTE_TO = site.email;
+
+/**
+ * Who they come from: an address on the domain the email service is set up
+ * for (see step 1). Replying goes to the customer instead (see `replyTo`).
+ */
+export const QUOTE_FROM = `${site.name} website <www@bodenelectrical.com.au>`;
 
 export interface Attachment {
 	filename: string;

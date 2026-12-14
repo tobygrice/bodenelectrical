@@ -28,7 +28,7 @@ export class PanelLights {
 	private time = 0;
 	private leftover = 0;
 	private gentle: boolean;
-	dropped = false;
+	private dropped = false;
 
 	/** `gentle` skips the fall and fades them in, for reduced-motion users. */
 	constructor(count: number, options: { gentle?: boolean } = {}) {

@@ -9,7 +9,7 @@ export default {
 	/** The phone number, written the way it should look on the page. */
 	phone: `08 8269 1886`,
 
-	/** The email address, on the switchboard at the foot of the page. */
+	/** The email address, on the switchboard at the foot of the page. Requests from the quote form are sent here too. */
 	email: `james@bodenelectrical.com.au`,
 
 	/** The electrical contractor's licence number, on the switchboard at the foot of the page. */
@@ -28,6 +28,6 @@ export default {
 	description: `Local electricians for homes and businesses: repairs, rewires, switchboard upgrades, lighting and new builds. Call or send us the details for a free quote.`,
 
 	/** Who made the website, on the floor at the very foot of the page, and a link to their site. */
-	credit: `Website designed and created by Toby Grice |`,
+	credit: `Website designed and created by Toby Grice`,
 	creditLink: `tobygrice.com`
 };

@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
 	import { FRAME_SIZES, STAGE_SIZES, THUMB_SIZES } from './sizes';
 
@@ -21,6 +22,7 @@
 	}
 
 	let { project, origins, away = $bindable(), onclose }: Props = $props();
+	const id = $props.id();
 
 	/** How long (ms) the cover takes to fly between the shelf and here. */
 	const FLY_TIME = 520;
@@ -101,7 +103,6 @@
 		running = [];
 	}
 
-	const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const travel = { duration: FLY_TIME, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' };
 
 	async function takeDown(next: Project) {
@@ -123,7 +124,7 @@
 		const big = fit?.querySelector('img');
 		const loaded = big ? big.decode().catch(() => {}) : Promise.resolve();
 
-		if (!from || !to || reducedMotion()) {
+		if (!from || !to || prefersReducedMotion()) {
 			flying = false;
 			await Promise.all([
 				animate(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }),
@@ -165,7 +166,7 @@
 		const origin = origins[shown.id];
 		const to = origin && boxOf(origin);
 
-		if (!from || !to || reducedMotion()) {
+		if (!from || !to || prefersReducedMotion()) {
 			await Promise.all([
 				animate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], { duration: 200, fill: 'forwards' }),
 				animate(panel, [{ opacity: panelFrom }, { opacity: 0 }], { duration: 200, fill: 'forwards' })
@@ -240,7 +241,7 @@
 <dialog
 	class="viewer"
 	class:flying
-	aria-labelledby="viewer-title"
+	aria-labelledby="{id}-title"
 	bind:this={dialog}
 	oncancel={(e) => {
 		// Escape: put back with the rest, through the browser's history.
@@ -293,7 +294,8 @@
 							</button>
 						{/each}
 					</div>
-					<p class="count" aria-live="polite">Photo {index + 1} of {shown.photos.length}</p>
+					<!-- For screen readers: which photo's showing. -->
+					<p class="visually-hidden" aria-live="polite">Photo {index + 1} of {shown.photos.length}</p>
 				{/if}
 			</div>
 
@@ -301,7 +303,7 @@
 				<p class="meta">
 					{shown.when}{#if shown.location}<span class="dot" aria-hidden="true"></span>{shown.location}{/if}
 				</p>
-				<h2 id="viewer-title">{shown.title}</h2>
+				<h2 id="{id}-title">{shown.title}</h2>
 				{#each shown.paragraphs as paragraph, i (i)}
 					<p>{paragraph}</p>
 				{/each}
@@ -479,16 +481,6 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-
-	/* For screen readers: which photo's showing. */
-	.count {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.info {

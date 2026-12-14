@@ -209,8 +209,8 @@
 	<div class="small-print">
 		<p>&copy; {year} {site.name}</p>
 		<p>
-			{site.credit}
-			<a href="https://{site.creditLink}" rel="noopener">{site.creditLink}</a>
+			{site.credit} <span aria-hidden="true">|</span>
+			<a href="https://{site.creditLink}">{site.creditLink}</a>
 		</p>
 	</div>
 </div>

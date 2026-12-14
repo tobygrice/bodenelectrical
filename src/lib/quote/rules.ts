@@ -20,58 +20,75 @@ export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
  */
 export const MIN_FILL_TIME = 3000;
 
-/** The longest each box can be, in characters. */
-const LIMITS = { name: 120, phone: 40, email: 200, suburb: 120, job: 5000 } as const;
+/** The boxes, by their `name`s, in the order they're in on the form. */
+export const FIELDS = ['name', 'phone', 'email', 'suburb', 'job'] as const;
 
-export interface QuoteFields {
-	name: string;
-	phone: string;
-	/** Optional. */
-	email: string;
-	suburb: string;
-	job: string;
-}
+export type FieldName = (typeof FIELDS)[number];
 
-export type FieldName = keyof QuoteFields;
+export type QuoteFields = Record<FieldName, string>;
 
 /** What's wrong with each box, if anything. */
 export type FieldProblems = Partial<Record<FieldName, string>>;
 
-/** The order the boxes are in, for focusing the first one that's wrong. */
-export const FIELDS: FieldName[] = ['name', 'phone', 'email', 'suburb', 'job'];
+interface Rule {
+	/** The longest it can be, in characters. */
+	max: number;
+	/** What to say if it's left empty. Without it, it's optional. */
+	missing?: string;
+	/** What's wrong with what's been put in it, if anything, beyond its length. */
+	check?: (value: string) => string | undefined;
+	/** Whether it can run over several lines. The rest are kept to one. */
+	multiline?: boolean;
+}
+
+const RULES: Record<FieldName, Rule> = {
+	name: { max: 120, missing: `Please tell us your name.` },
+	phone: {
+		max: 40,
+		missing: `Please add a phone number, so we can call you back.`,
+		check: (phone) =>
+			phone.replace(/\D/g, '').length < 8 ? `That number looks too short. Please check it.` : undefined
+	},
+	email: {
+		max: 200,
+		check: (email) =>
+			/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? undefined : `That email address doesn't look right.`
+	},
+	suburb: { max: 120, missing: `Which suburb is the job in?` },
+	job: { max: 5000, missing: `Please tell us a little about the job.`, multiline: true }
+};
+
+/** Whether a box has to be filled in. */
+export function isRequired(name: FieldName): boolean {
+	return RULES[name].missing !== undefined;
+}
 
 /** The boxes' values, by their `name`s, tidied up. */
 export function readFields(data: FormData): QuoteFields {
-	const read = (key: FieldName) => String(data.get(key) ?? '').trim();
-	return {
-		name: read('name'),
-		phone: read('phone'),
-		email: read('email'),
-		suburb: read('suburb'),
-		job: read('job')
-	};
+	const fields = {} as QuoteFields;
+	for (const name of FIELDS) {
+		const value = String(data.get(name) ?? '').trim();
+		// A line break has no business in a one-line box (or the email's subject, made from them).
+		fields[name] = RULES[name].multiline ? value : value.replace(/\s+/g, ' ');
+	}
+	return fields;
 }
 
+/** What's wrong with each box, in order, if anything. */
 export function checkFields(fields: QuoteFields): FieldProblems {
 	const problems: FieldProblems = {};
-	if (!fields.name) problems.name = `Please tell us your name.`;
-
-	const digits = fields.phone.replace(/\D/g, '');
-	if (!fields.phone) problems.phone = `Please add a phone number, so we can call you back.`;
-	else if (digits.length < 8) problems.phone = `That number looks too short. Please check it.`;
-
-	if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
-		problems.email = `That email address doesn't look right.`;
-	}
-	if (!fields.suburb) problems.suburb = `Which suburb is the job in?`;
-	if (!fields.job) problems.job = `Please tell us a little about the job.`;
-
-	for (const field of FIELDS) {
-		if (!problems[field] && fields[field].length > LIMITS[field]) {
-			problems[field] = `That's a bit long. Please keep it under ${LIMITS[field]} characters.`;
-		}
+	for (const name of FIELDS) {
+		const problem = checkField(name, fields[name]);
+		if (problem) problems[name] = problem;
 	}
 	return problems;
+}
+
+function checkField(name: FieldName, value: string): string | undefined {
+	const { max, missing, check } = RULES[name];
+	if (!value) return missing;
+	if (value.length > max) return `That's a bit long. Please keep it under ${max} characters.`;
+	return check?.(value);
 }
 
 /** What's wrong with a set of photos, if anything. */

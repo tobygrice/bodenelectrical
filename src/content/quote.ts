@@ -1,7 +1,7 @@
 /*
  * The "Free quote" form, on the landing once the lights are on.
  * Change the words between the `backticks`; leave everything else as it is.
- * Where the requests are emailed to is in src/lib/server/mail.ts.
+ * The requests are emailed to the address in site.ts.
  */
 export default {
 	/** On the label plate at the top of the form. */

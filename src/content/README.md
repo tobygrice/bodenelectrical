@@ -8,8 +8,14 @@ need to touch anything outside it.
 | `site.ts`      | The business's name, phone, email, licence and ABN, and the landing's words |
 | `quote.ts`     | The words on the free quote form                                            |
 | `about.ts`     | The "About us" section                                                      |
-| `work.ts`      | The heading for "Our work"                                                  |
+| `work.ts`      | The name and heading of "Our work"                                          |
+| `contact.ts`   | The name of "Contact", the switchboard at the foot of the page              |
 | `projects/`    | The projects on the shelves, one folder each                                |
+
+Each section's `label` is its name, wherever it's shown: on the menu shelf
+at the top of the page, and over the section's heading.
+
+Requests from the free quote form are emailed to the address in `site.ts`.
 
 ## Changing words
 

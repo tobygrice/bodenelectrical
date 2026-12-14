@@ -6,6 +6,7 @@
  * Units are CSS pixels and seconds. Gravity is scaled by `pxPerMetre`, so the
  * pendulum swings with a believable period whatever the screen size.
  */
+import { clamp, smoothstep } from './maths';
 
 export interface PendantLayout {
 	/** Ceiling attachment point. */
@@ -82,7 +83,7 @@ export class Pendant {
 	private drag: Float64Array;
 
 	layout: PendantLayout;
-	pxPerMetre = 1;
+	private pxPerMetre = 1;
 	private gravity = 0;
 	private segLength = 0;
 	private accumulator = 0;
@@ -126,7 +127,7 @@ export class Pendant {
 	}
 
 	/** Hang the pendant in a straight line at `angle` radians from vertical, at rest. */
-	reset(angle = 0) {
+	private reset(angle = 0) {
 		const { anchorX, anchorY, bulbOffset } = this.layout;
 		const sin = Math.sin(angle);
 		const cos = Math.cos(angle);
@@ -199,10 +200,6 @@ export class Pendant {
 		// Don't sweep the (now free) bulb with the pointer's last movement.
 		this.lastPointerX = this.pointerX;
 		this.lastPointerY = this.pointerY;
-	}
-
-	get isDetached() {
-		return this.detached;
 	}
 
 	/** Index of the last particle still part of the cord. */
@@ -419,8 +416,8 @@ export class Pendant {
 			tx = anchorX + (dx / d) * reach;
 			ty = anchorY + (dy / d) * reach;
 		}
-		tx = Math.min(Math.max(tx, r), width - r);
-		ty = Math.min(Math.max(ty, anchorY + r), height - r);
+		tx = clamp(tx, r, width - r);
+		ty = clamp(ty, anchorY + r, height - r);
 
 		const g = this.glass;
 		this.x[g] += (tx - this.x[g]) * GRAB_STIFFNESS;
@@ -432,9 +429,8 @@ export class Pendant {
 		const vy = y1 - y0;
 		const len = Math.hypot(vx, vy);
 		const speed = len / STEP / this.pxPerMetre;
-		const t = (speed - POINTER_HOVER_SPEED) / (POINTER_SOLID_SPEED - POINTER_HOVER_SPEED);
-		if (t <= 0) return;
-		const solidity = t >= 1 ? 1 : t * t * (3 - 2 * t);
+		const solidity = smoothstep(POINTER_HOVER_SPEED, POINTER_SOLID_SPEED, speed);
+		if (solidity <= 0) return;
 
 		const samples = Math.min(12, Math.max(1, Math.ceil(len / 6)));
 		for (let s = 1; s <= samples; s++) {
@@ -524,8 +520,7 @@ function closestOnSegment(
 	const ex = bx - ax;
 	const ey = by - ay;
 	const len2 = ex * ex + ey * ey;
-	let t = len2 > 0 ? ((px - ax) * ex + (py - ay) * ey) / len2 : 0;
-	t = t < 0 ? 0 : t > 1 ? 1 : t;
+	const t = len2 > 0 ? clamp(((px - ax) * ex + (py - ay) * ey) / len2, 0, 1) : 0;
 	const cx = ax + ex * t;
 	const cy = ay + ey * t;
 	return [t, Math.hypot(cx - px, cy - py), cx, cy];

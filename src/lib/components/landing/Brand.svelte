@@ -23,7 +23,7 @@
 {/snippet}
 
 <div class="brand">
-	<h1 aria-label={site.name} bind:this={element}>{@render logo()}</h1>
+	<h1 class="casts-shadow" aria-label={site.name} bind:this={element}>{@render logo()}</h1>
 	<!-- Lifts the logo a touch under the work lights, without touching the wall. -->
 	<div class="boost" aria-hidden="true">{@render logo()}</div>
 </div>
@@ -35,9 +35,6 @@
 
 	h1 {
 		margin: 0;
-		filter: drop-shadow(
-			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
-		);
 	}
 
 	.art {

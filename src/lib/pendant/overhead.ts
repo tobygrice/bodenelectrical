@@ -43,7 +43,7 @@ export class OverheadLights {
 		this.gentle = options.gentle ?? false;
 	}
 
-	get switchedOn() {
+	private get switchedOn() {
 		return this.queue.length > 0 || this.target > 0;
 	}
 

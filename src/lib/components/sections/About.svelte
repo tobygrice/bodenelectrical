@@ -2,10 +2,11 @@
 <script lang="ts">
 	import about from '$content/about';
 	import { paragraphs } from '$lib/format';
+	import { SECTIONS } from '$lib/sections';
 	import Section from './Section.svelte';
 </script>
 
-<Section id="about" eyebrow="About us" heading={about.heading}>
+<Section id={SECTIONS.about} eyebrow={about.label} heading={about.heading}>
 	{#each paragraphs(about.text) as paragraph, i (i)}
 		<p>{paragraph}</p>
 	{/each}

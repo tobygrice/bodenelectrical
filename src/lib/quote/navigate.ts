@@ -1,7 +1,14 @@
+import { prefersReducedMotion } from '$lib/motion';
+import { headingId, SECTIONS } from '$lib/sections';
 import { FIELDS } from './rules';
 
-/** The quote form's id: link to it with `#quote`. */
-export const QUOTE_ID = 'quote';
+/**
+ * The quote form's heading. Focus goes here to bring someone to the form
+ * without popping a phone's keyboard up, as its first box would.
+ */
+export function quoteHeading(): HTMLElement | null {
+	return document.getElementById(headingId(SECTIONS.quote));
+}
 
 /**
  * Scrolls to the quote form and moves focus to its heading; or, `typing`,
@@ -10,12 +17,11 @@ export const QUOTE_ID = 'quote';
  * more than `#quote` does.
  */
 export function goToQuote({ typing = false } = {}) {
-	const form = document.getElementById(QUOTE_ID);
+	const form = document.getElementById(SECTIONS.quote);
 	if (!form) return;
 	// Focused first, while it still counts as the tap's doing (or phones won't
 	// bring their keyboard up), but without jumping there.
 	const first = typing ? form.querySelector<HTMLElement>(`[name="${FIELDS[0]}"]`) : null;
-	(first ?? document.getElementById(`${QUOTE_ID}-title`))?.focus({ preventScroll: true });
-	const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	form.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+	(first ?? quoteHeading())?.focus({ preventScroll: true });
+	form.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 }

@@ -6,6 +6,7 @@
  * the filament's temperature lags behind it. Light output and colour follow
  * the temperature, so a brief flicker glows orange instead of snapping on.
  */
+import { clamp, smoothstep } from './maths';
 
 type Burst = ReadonlyArray<readonly [at: number, power: number]>;
 
@@ -51,11 +52,11 @@ const EMBER = [1, 0.4, 0.1] as const;
 const WARM = [1, 0.89, 0.76] as const;
 
 export class Filament {
-	power = 0;
 	/** 0 = cold, 1 = running at full power. */
 	temperature = 0;
 	readonly color: [number, number, number] = [...WARM];
 
+	private power = 0;
 	private time = 0;
 	private queue: [number, number][] = [];
 	private nextTwitch = Infinity;
@@ -95,7 +96,7 @@ export class Filament {
 		if (this.gentle || this.queue.length || this.power < 1) return;
 		if (this.time - this.lastJolt < QUIET || this.time < this.busyUntil + QUIET / 2) return;
 		this.lastJolt = this.time;
-		const s = Math.min(Math.max(strength, 0), 1);
+		const s = clamp(strength, 0, 1);
 		this.schedule([
 			[0, 1 - 0.7 * s],
 			[0.06, 1]
@@ -146,11 +147,6 @@ export class Filament {
 	/** Visible light output, 0..1, which rises steeply with temperature. */
 	get luminance() {
 		return this.temperature ** 2.2;
-	}
-
-	/** True once nothing about the light is still changing. */
-	get settled() {
-		return !this.queue.length && Math.abs(this.power - this.temperature) < 1e-4;
 	}
 
 	private schedule(burst: Burst) {
@@ -222,9 +218,4 @@ function sag(): Burst {
 
 function between([min, max]: readonly [number, number]) {
 	return min + Math.random() * (max - min);
-}
-
-function smoothstep(a: number, b: number, v: number) {
-	const t = Math.min(Math.max((v - a) / (b - a), 0), 1);
-	return t * t * (3 - 2 * t);
 }

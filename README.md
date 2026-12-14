@@ -1,42 +1,49 @@
-# sv
+# Boden Electrical
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+The website for Boden Electrical: one page, down a wall in a dark room. A
+bulb hangs on its cord until the work lights come on, then the page scrolls
+on past the free quote form, About us and the projects on their shelves, down
+to the switchboard and the floor.
 
-## Creating a project
+Built with [SvelteKit](https://svelte.dev/docs/kit) and deployed on Vercel.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Changing the words and projects
 
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@0.17.0 create --template minimal --types ts --install npm ./
-```
+Everything the business might want to change (its details, the words on the
+page, the projects and their photos) lives in [`src/content`](src/content).
+See [its README](src/content/README.md): no code needs touching.
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+npm install
+npm run dev     # the site, at the address it prints
+npm run check   # type-check everything
+npm run build   # what the live site runs; `npm run preview` serves it
 ```
 
-## Building
+The page is built ahead of time (prerendered), so a mistake in
+`src/content` stops the build with a message saying what's wrong, rather
+than taking the live site down.
 
-To create a production version of your app:
+## How it's put together
 
-```sh
-npm run build
-```
+| Where                     | What                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `src/content`             | The words and projects (see above)                                            |
+| `src/routes/+page.svelte` | The page, from the landing down to the floor                                  |
+| `src/routes/api/quote`    | Where the quote form posts to: checks requests over and emails them on        |
+| `src/lib/components`      | The pieces of the page, by where they are on it                               |
+| `src/lib/pendant`         | The bulb's physics, the lights' simulation, and drawing them on canvases      |
+| `src/lib/landing`         | Holding the page on the landing until the lights are on                       |
+| `src/lib/quote`           | The quote form's rules (shared by the browser and the server), and its photos |
+| `src/lib/projects`        | Loading the projects from `src/content/projects`, and checking them over      |
+| `src/lib/server`          | Sending email                                                                 |
+| `src/lib/sections.ts`     | The ids of the page's sections, which links to them use                       |
 
-You can preview the production build with `npm run preview`.
+### Email
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+Sending email isn't connected yet. Until it is, the quote form works in
+development (the server prints what it would have sent) but tells customers
+on the live site to call instead. The steps to connect it are at the top of
+[`src/lib/server/mail.ts`](src/lib/server/mail.ts).

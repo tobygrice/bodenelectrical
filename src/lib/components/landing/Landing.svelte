@@ -13,8 +13,10 @@
 	All of it scrolls away with the page: nothing stays fixed to the window.
 -->
 <script lang="ts">
+	import about from '$content/about';
 	import QuoteForm from '$lib/components/quote/QuoteForm.svelte';
 	import Shelf from '$lib/components/shelf/Shelf.svelte';
+	import { SECTIONS } from '$lib/sections';
 	import Brand from './Brand.svelte';
 	import CallSign from './CallSign.svelte';
 	import CallToAction from './CallToAction.svelte';
@@ -42,7 +44,7 @@
 	}: Props = $props();
 </script>
 
-<header class="room" class:working id="home" bind:this={room}>
+<header class="room" class:working id={SECTIONS.home} bind:this={room}>
 	<!-- The first screen, on phones. Elsewhere its children join the room's grid. -->
 	<div class="screen">
 		<div class="brand">
@@ -59,8 +61,8 @@
 				</div>
 			</div>
 			<!-- And once there's light to see by, on down the page. -->
-			<a class="cue" href="#about">
-				About us
+			<a class="cue" href="#{SECTIONS.about}">
+				{about.label}
 				<svg class="cue-chevron" viewBox="0 0 14 8" aria-hidden="true">
 					<polyline points="1.5,1.5 7,6.5 12.5,1.5" />
 				</svg>

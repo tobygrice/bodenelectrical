@@ -5,6 +5,10 @@
 	to fix it straight to the wall instead.
 -->
 <script lang="ts">
+	import about from '$content/about';
+	import contact from '$content/contact';
+	import work from '$content/work';
+	import { SECTIONS } from '$lib/sections';
 	import Photo from './Photo.svelte';
 	import Telephone from './Telephone.svelte';
 	import Toolbox from './Toolbox.svelte';
@@ -23,18 +27,18 @@
 	 * nearly match, while the heights stay similar.
 	 */
 	const items = [
-		{ href: '#about', label: 'About us', object: Photo, width: 64 },
-		{ href: '#our-work', label: 'Our work', object: Toolbox, width: 84 },
+		{ section: SECTIONS.about, label: about.label, object: Photo, width: 64 },
+		{ section: SECTIONS.work, label: work.label, object: Toolbox, width: 84 },
 		// Down to the switchboard at the foot of the page, with the phone number and the rest.
-		{ href: '#contact', label: 'Contact', object: Telephone, width: 72 }
+		{ section: SECTIONS.contact, label: contact.label, object: Telephone, width: 72 }
 	];
 </script>
 
-<nav class="shelf" aria-label="Main" bind:this={element}>
+<nav class="shelf casts-shadow" aria-label="Main" bind:this={element}>
 	<ul class="items">
-		{#each items as item (item.href)}
+		{#each items as item (item.section)}
 			<li>
-				<a href={item.href} style:width="{item.width}%">
+				<a href="#{item.section}" style:width="{item.width}%">
 					<span class="object"><item.object /></span>
 					<span class="label">{item.label}</span>
 				</a>
@@ -54,10 +58,6 @@
 		--plank: clamp(0.6rem, 2.8cqi, 0.85rem);
 		--label-size: clamp(0.6rem, 3.2cqi, 0.8rem);
 		--label-gap: 0.6rem;
-		/* It stands off the wall, so it casts a shadow like the logo does. */
-		filter: drop-shadow(
-			var(--shadow-x, 0) var(--shadow-y, 0) var(--shadow-blur, 0) rgb(0 0 0 / var(--shadow-alpha, 0))
-		);
 	}
 
 	/* The objects stand on the plank, in front of the rods. */
