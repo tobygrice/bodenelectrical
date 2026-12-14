@@ -11,8 +11,9 @@
  *    say) and add bodenelectrical.com.au to it. It'll give DNS records (SPF
  *    and DKIM) to add to the domain, so mail from www@ isn't marked as spam.
  * 2. Put its API key in the site's environment variables, as EMAIL_API_KEY:
- *    in a .env file for development, and in Vercel's project settings for
- *    the live site. Never in the code.
+ *    in a .env file for development, and for the live site as a secret in
+ *    the Cloudflare Pages project (Settings > Variables and Secrets, type
+ *    Secret). Never in the code, or in wrangler.jsonc.
  * 3. Fill in `sendEmail` below: read the key with
  *    `import { env } from '$env/dynamic/private'` (`env.EMAIL_API_KEY`), and
  *    post the email to the service's API, base64-encoding the attachments.

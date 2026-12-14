@@ -8,8 +8,9 @@
 export const MAX_PHOTOS = 6;
 
 /**
- * The most the photos can add up to, in bytes. Vercel won't take more than
- * 4.5 MB in one request, so this leaves room for the rest of the form. The
+ * The most the photos can add up to, in bytes. They're emailed on as
+ * attachments, which grow by a third on the way, and email services and
+ * inboxes turn big emails away. It's quicker to send from a phone, too. The
  * browser shrinks photos well under this first (see photos.ts).
  */
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;

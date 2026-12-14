@@ -1,0 +1,14 @@
+/*
+ * The site on Cloudflare Pages: see "Hosting" in README.md. Pages reads this
+ * when it builds the site, and `npm run preview` runs the build with it.
+ */
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// The Pages project's name, as it is in Cloudflare's dashboard.
+	"name": "bodenelectrical",
+	// Where the build puts the site (with adapter-cloudflare: see vite.config.ts).
+	"pages_build_output_dir": ".svelte-kit/cloudflare",
+	// Which version of Cloudflare's runtime the quote endpoint is written for.
+	// Moving it on is safe whenever there's a reason to, but check the site after.
+	"compatibility_date": "2026-12-01"
+}

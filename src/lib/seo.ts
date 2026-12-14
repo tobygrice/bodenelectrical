@@ -3,23 +3,27 @@
  * what's on the page: the business's details (src/content/site.ts) in the
  * forms they read. See components/Seo.svelte, and the robots.txt and
  * sitemap.xml routes.
+ *
+ * The pictures they're pointed to are in static/, not imported into the
+ * build: everything the build makes goes under /_app, which is marked
+ * noindex (on Cloudflare: see .svelte-kit/cloudflare/_headers after a build),
+ * and Google won't take a logo it can't index.
  */
+import { asset } from '$app/paths';
 import site from '$content/site';
-import favicon from '$lib/assets/favicon.svg?no-inline';
-import picture from '$lib/assets/link-preview.jpg';
 import { internationalPhone } from '$lib/format';
 
 /** The home page, at the site's own address: the real one, wherever else it's served from. */
 export const HOME = `https://${site.website}/`;
 
-/** A path on the site (an imported file's, say) as a full address. */
+/** A path on the site as a full address. */
 export function absolute(path: string): string {
 	return new URL(path, HOME).href;
 }
 
 /** The picture that comes with links to the site: the landing, lit, as rendered at that size. */
 export const PREVIEW = {
-	url: absolute(picture),
+	url: absolute(asset('/link-preview.jpg')),
 	width: 1200,
 	height: 630,
 	alt: `The ${site.name} logo and phone number, beside the free quote form`
@@ -44,7 +48,7 @@ export const STRUCTURED_DATA = {
 			url: HOME,
 			telephone: internationalPhone(site.phone),
 			email: site.email,
-			logo: absolute(favicon),
+			logo: absolute(asset('/favicon.svg')),
 			image: PREVIEW.url,
 			// No street address: it comes to you, anywhere around Adelaide.
 			address: {
