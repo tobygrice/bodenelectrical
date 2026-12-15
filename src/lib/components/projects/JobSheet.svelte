@@ -7,40 +7,26 @@
 -->
 <script lang="ts">
 	import type { Project } from '$lib/projects';
-	import Clipboard, { HOLE_TOP } from './props/Clipboard.svelte';
+	import HungSheet from './HungSheet.svelte';
 
 	interface Props {
 		projects: Project[];
 		/** Whether it's off its nail, being looked at. */
 		away: boolean;
 		onopen: () => void;
+		/** The clipboard, for it to be taken down from (see JobList.svelte). */
+		swing?: HTMLElement;
 	}
 
-	let { projects, away, onopen }: Props = $props();
-
-	/** How many of them can be made out on the sheet, from across the room. */
-	const SEEN = 6;
+	let { projects, away, onopen, swing = $bindable() }: Props = $props();
 </script>
 
-<button class="hanging" class:away type="button" aria-haspopup="dialog" onclick={onopen}>
-	<span class="hook" style:--hole="{HOLE_TOP}cqi" aria-hidden="true">
-		<span class="nail"></span>
-		<span class="swing">
-			<Clipboard as="span">
-				<span class="sheet">
-					<span class="heading">Job sheet</span>
-					{#each projects.slice(0, SEEN) as project, i (project.id)}
-						<span class="row">
-							<span class="no">{i + 1}</span>
-							<span class="job">{project.title}</span>
-						</span>
-					{/each}
-				</span>
-			</Clipboard>
-		</span>
+<button class="hanging" type="button" aria-haspopup="dialog" onclick={onopen}>
+	<span class="hold">
+		<HungSheet {projects} {away} bind:swing />
 	</span>
 	<span class="label">
-		<span class="title">Tap to see all {projects.length} jobs</span>
+		<span class="title"><span class="coarse">Tap</span><span class="fine">Click</span> to see all {projects.length} jobs</span>
 		<span class="meta">Pick one to jump straight to it</span>
 	</span>
 </button>
@@ -63,91 +49,21 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Ringed on the clipboard instead (see HungSheet.svelte). */
 	.hanging:focus-visible {
 		outline: none;
 	}
 
-	/* Sizes in cqi, in here: hundredths of the clipboard's width. */
-	.hook {
-		position: relative;
+	.hold {
 		flex: none;
 		display: block;
 		width: 8rem;
-		container-type: inline-size;
 	}
 
-	/* In the wall, through the hole in the clip's lever. */
-	.nail {
-		position: absolute;
-		z-index: 1;
-		top: var(--hole);
-		left: 50%;
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: radial-gradient(circle at 35% 30%, #f1f3f6, #9aa1ab 40%, #3d424a 75%);
-		box-shadow: 1px 2px 2px rgb(0 0 0 / 0.6);
-		translate: -50% -50%;
-	}
-
-	/* Hung a little crooked, from the nail. */
-	.swing {
-		display: block;
-		rotate: -3deg;
-		transform-origin: 50% var(--hole);
-	}
-
-	/* Taken down to look at: the nail's left bare till it's back. */
-	.away .swing {
-		visibility: hidden;
-	}
-
-	/* What's on the sheet, too small to read from here, but it looks the part. */
-	.sheet {
-		display: flex;
-		flex-direction: column;
-		height: 118cqi;
-		overflow: hidden;
-		padding: 6cqi 6cqi 0;
-	}
-
-	.heading {
-		padding-bottom: 3cqi;
-		border-bottom: 0.8cqi solid #2871ed;
-		color: #2871ed;
-		font: 800 7cqi / 1 var(--font-display);
-		font-stretch: 125%;
-		letter-spacing: 0.12em;
-		text-align: center;
-		text-transform: uppercase;
-	}
-
-	.row {
-		display: flex;
-		gap: 3cqi;
-		padding: 4cqi 0 2.4cqi;
-		border-bottom: 1px solid rgb(40 113 237 / 0.25);
-		font: 500 6.2cqi / 1.2 var(--font-body);
-		white-space: nowrap;
-	}
-
-	.no {
-		flex: none;
-		width: 4cqi;
-		color: #8a93a3;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.job {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	/* Lettered on the wall, like the frames' labels (see Frame.svelte). */
 	/*
-	 * Kept narrow: wrapped, it'd otherwise take all the room going, and push
-	 * the clipboard off to the side, where they should sit together, centred.
+	 * Lettered on the wall, like the frames' labels (see Frame.svelte). Kept
+	 * narrow: wrapped, it'd otherwise take all the room going, and push the
+	 * clipboard off to the side, where they should sit together, centred.
 	 */
 	.label {
 		display: grid;
@@ -172,9 +88,19 @@
 		text-transform: uppercase;
 	}
 
-	.hanging:focus-visible .swing {
-		outline: 2px solid #29a8ef;
-		outline-offset: 4px;
+	/* Tapped, on a touchscreen; clicked, with a mouse. */
+	.fine {
+		display: none;
+	}
+
+	@media (pointer: fine) {
+		.fine {
+			display: inline;
+		}
+
+		.coarse {
+			display: none;
+		}
 	}
 
 	.hanging:focus-visible .title {
@@ -182,34 +108,8 @@
 	}
 
 	@media (hover: hover) {
-		.hanging:hover .swing {
-			animation: sway 1.4s ease-in-out;
-		}
-
 		.hanging:hover .title {
 			color: #29a8ef;
-		}
-	}
-
-	/* Knocked, it swings on the nail, and settles. */
-	@keyframes sway {
-		20% {
-			rotate: 1.5deg;
-		}
-		42% {
-			rotate: -6deg;
-		}
-		62% {
-			rotate: -1deg;
-		}
-		80% {
-			rotate: -4deg;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.hanging:hover .swing {
-			animation: none;
 		}
 	}
 </style>

@@ -19,9 +19,11 @@
 		away?: string;
 		/** Asks for it to be put back: by the close button, Escape or a click outside. */
 		onclose: () => void;
+		/** It's back, and this has closed. */
+		onback?: () => void;
 	}
 
-	let { project, origins, away = $bindable(), onclose }: Props = $props();
+	let { project, origins, away = $bindable(), onclose, onback }: Props = $props();
 	const id = $props.id();
 
 	/** How long (ms) the cover takes to fly between the shelf and here. */
@@ -59,6 +61,23 @@
 	function boxOf(element: Element): Box {
 		const { left, top, width, height } = element.getBoundingClientRect();
 		return { left, top, width, height };
+	}
+
+	/**
+	 * Where a frame's photo is, if it can be seen: not if it's left off the
+	 * shelves (picked off the job sheet instead: see Shelving.svelte), or
+	 * scrolled out of sight. Then the cover doesn't fly, but fades.
+	 */
+	function inSight(element: Element | undefined): Box | undefined {
+		if (!element) return undefined;
+		const box = boxOf(element);
+		const seen =
+			box.width > 0 &&
+			box.top < innerHeight &&
+			box.top + box.height > 0 &&
+			box.left < innerWidth &&
+			box.left + box.width > 0;
+		return seen ? box : undefined;
 	}
 
 	/** Where a photo shows in a box, whole and centred (as object-fit: contain). */
@@ -112,8 +131,7 @@
 		shown = next;
 		index = 0;
 		flying = true;
-		const origin = origins[next.id];
-		const from = origin && boxOf(origin);
+		const from = inSight(origins[next.id]);
 		await tick();
 		if (mine !== turn || !dialog) return;
 		if (!dialog.open) dialog.showModal();
@@ -163,8 +181,7 @@
 
 		const cover = shown.photos[0].picture.img;
 		const from = midAir ?? (fit && fitted(boxOf(fit), cover.w / cover.h));
-		const origin = origins[shown.id];
-		const to = origin && boxOf(origin);
+		const to = inSight(origins[shown.id]);
 
 		if (!from || !to || prefersReducedMotion()) {
 			await Promise.all([
@@ -194,6 +211,7 @@
 		stop();
 		flying = false;
 		shown = undefined;
+		onback?.();
 	}
 
 	function go(by: number) {

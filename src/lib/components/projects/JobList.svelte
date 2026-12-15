@@ -1,20 +1,30 @@
 <!--
-	The job sheet, taken down off its nail (see JobSheet.svelte) and held up
-	to read: every job on the shelf, newest first, each ticked off as done.
-	Picking one asks for it to be found on the shelf and taken down; the
-	sheet goes back up first.
+	The job sheet, taken down off its nail on the wall (see JobSheet.svelte,
+	and PinnedSheet.svelte) and held up to read: every job, newest first,
+	each ticked off as done. The clipboard flies off the wall to here, and
+	back onto its nail to put it back, as a project's photo flies out of its
+	frame (see Viewer.svelte); and the sheet on it comes clear as it lands.
+
+	Picking a job hands it to Shelving.svelte to take down. If that's
+	straight away, over this (`superseded`), this fades where it is, rather
+	than going back to the wall first.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import site from '$content/site';
 	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
+	import SheetPreview from './SheetPreview.svelte';
 	import Clipboard from './props/Clipboard.svelte';
 
 	interface Props {
 		projects: Project[];
 		/** Whether it's down, to pick from. */
 		open: boolean;
+		/** The clipboards on the wall it's taken down from and put back on: whichever's in sight. */
+		origins: (HTMLElement | undefined)[];
+		/** Whether it's put back because a project's being taken down over it instead. */
+		superseded?: boolean;
 		/** Whether it's off its nail, from taking it down until it's back up. */
 		away?: boolean;
 		/** Asks for it to be put back: by the close button, Escape or a click outside. */
@@ -25,19 +35,83 @@
 		onback?: () => void;
 	}
 
-	let { projects, open, away = $bindable(false), onclose, onchoose, onback }: Props = $props();
+	let {
+		projects,
+		open,
+		origins,
+		superseded = false,
+		away = $bindable(false),
+		onclose,
+		onchoose,
+		onback
+	}: Props = $props();
 	const id = $props.id();
+
+	/** How long (ms) the clipboard takes to fly between the wall and here. */
+	const FLY_TIME = 460;
+	/** How long (ms) a project takes to fly out of its frame (see Viewer.svelte), for this to fade under it. */
+	const HANDOVER_TIME = 520;
 
 	let dialog = $state<HTMLDialogElement>();
 	let scrim = $state<HTMLElement>();
 	/** The clipboard, in hand. */
 	let held = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
+	/** The clipboard, flying between the wall and here, and what's written on it. */
+	let flyer = $state<HTMLElement>();
+	let writing = $state<HTMLElement>();
+	/** While it's in the air, the one in hand is hidden under it. */
+	let flying = $state(false);
 
 	$effect(() => {
 		const down = open;
 		untrack(() => (down ? takeDown() : putBack()));
 	});
+
+	/** Where a clipboard is, laid out, and how far it's turned (it turns about its middle). */
+	interface Placing {
+		left: number;
+		top: number;
+		width: number;
+		height: number;
+		angle: number;
+	}
+
+	/** Where a clipboard is, if it can be seen: not if it's on a wall that isn't shown, or scrolled out of sight. */
+	function placingOf(element: HTMLElement | undefined): Placing | undefined {
+		if (!element) return undefined;
+		// Around it, as it's turned; its middle's the same either way.
+		const around = element.getBoundingClientRect();
+		const seen =
+			around.width > 0 &&
+			around.top < innerHeight &&
+			around.bottom > 0 &&
+			around.left < innerWidth &&
+			around.right > 0;
+		if (!seen) return undefined;
+		const width = element.offsetWidth;
+		const height = element.offsetHeight;
+		return {
+			left: around.left + around.width / 2 - width / 2,
+			top: around.top + around.height / 2 - height / 2,
+			width,
+			height,
+			angle: parseFloat(getComputedStyle(element).rotate) || 0
+		};
+	}
+
+	function at(placing: Placing): Keyframe {
+		return {
+			left: `${placing.left}px`,
+			top: `${placing.top}px`,
+			width: `${placing.width}px`,
+			height: `${placing.height}px`,
+			rotate: `${placing.angle}deg`
+		};
+	}
+
+	/** Whichever clipboard on the wall can be seen. */
+	const onWall = () => origins.map(placingOf).find((placing) => placing !== undefined);
 
 	let running: Animation[] = [];
 	/** Bumped by every take-down and put-back, so one that's been overtaken stops. */
@@ -58,33 +132,63 @@
 		running = [];
 	}
 
-	/** Lifted off the nail and brought up to read, straightening as it comes. */
+	const travel = { duration: FLY_TIME, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' };
+
+	/**
+	 * Lifted off the nail and brought up to read, straightening as it comes,
+	 * the writing on it fading till it lands and the whole sheet comes clear.
+	 */
 	async function takeDown() {
 		if (!dialog) return;
 		const mine = ++turn;
+		// From the wall, or from wherever it's got to, if it's on its way back there.
+		const from = (flying && placingOf(flyer)) || onWall();
+		const scrimFrom = dialog.open && scrim ? getComputedStyle(scrim).opacity : '0';
 		stop();
 		if (!dialog.open) {
 			dialog.showModal();
 			if (list) list.scrollTop = 0;
 		}
 		away = true;
+		const to = placingOf(held);
 		const still = prefersReducedMotion();
+
+		if (!from || !to || still) {
+			flying = false;
+			await Promise.all([
+				animate(scrim, [{ opacity: scrimFrom }, { opacity: 1 }], { duration: 260 }),
+				animate(
+					held,
+					still
+						? [{ opacity: 0 }, { opacity: 1 }]
+						: [
+								{ opacity: 0, transform: 'translateY(3rem) rotate(-5deg) scale(0.96)' },
+								{ opacity: 1, transform: 'none' }
+							],
+					{ duration: still ? 200 : 420, easing: travel.easing }
+				)
+			]);
+			if (mine === turn) stop();
+			return;
+		}
+
+		flying = true;
 		await Promise.all([
-			animate(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 }),
-			animate(
-				held,
-				still
-					? [{ opacity: 0 }, { opacity: 1 }]
-					: [
-							{ opacity: 0, transform: 'translateY(3rem) rotate(-5deg) scale(0.96)' },
-							{ opacity: 1, transform: 'none' }
-						],
-				{ duration: still ? 200 : 420, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' }
-			)
+			animate(flyer, [at(from), at(to)], { ...travel, fill: 'forwards' }),
+			animate(writing, [{ opacity: 1 }, { opacity: 0 }], { duration: FLY_TIME * 0.6, fill: 'forwards' }),
+			animate(scrim, [{ opacity: scrimFrom }, { opacity: 1 }], { duration: FLY_TIME })
 		]);
-		if (mine === turn) stop();
+		if (mine !== turn) return;
+		await animate(held, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
+		if (mine !== turn) return;
+		flying = false;
+		stop();
 	}
 
+	/**
+	 * Back onto its nail, the writing on it fading back in as it goes; or,
+	 * `superseded`, faded where it is, under the project taken down over it.
+	 */
 	async function putBack() {
 		if (!dialog?.open) {
 			// Already shut by the browser itself (see oncancel, below): just back on its nail.
@@ -92,28 +196,51 @@
 			return;
 		}
 		const mine = ++turn;
-		// From wherever it's got to, if it's still on its way up.
+		// From wherever it's got to, if it's still on its way here.
+		const from = (flying && placingOf(flyer)) || placingOf(held);
+		const to = superseded ? undefined : onWall();
 		const scrimFrom = scrim ? getComputedStyle(scrim).opacity : '1';
 		const heldFrom = held ? getComputedStyle(held).opacity : '1';
 		stop();
 		const still = prefersReducedMotion();
-		await Promise.all([
-			animate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], { duration: 220, fill: 'forwards' }),
-			animate(
-				held,
-				still
-					? [{ opacity: heldFrom }, { opacity: 0 }]
-					: [
-							{ opacity: heldFrom, transform: 'none' },
-							{ opacity: 0, transform: 'translateY(2rem) rotate(3deg) scale(0.97)' }
-						],
-				{ duration: 220, easing: 'ease-in', fill: 'forwards' }
-			)
-		]);
+
+		if (!from || !to || still) {
+			flying = false;
+			await Promise.all([
+				animate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], {
+					duration: superseded ? HANDOVER_TIME : 220,
+					fill: 'forwards'
+				}),
+				animate(
+					held,
+					still || superseded
+						? [{ opacity: heldFrom }, { opacity: 0 }]
+						: [
+								{ opacity: heldFrom, transform: 'none' },
+								{ opacity: 0, transform: 'translateY(2rem) rotate(3deg) scale(0.97)' }
+							],
+					{ duration: superseded ? 180 : 220, easing: 'ease-in', fill: 'forwards' }
+				)
+			]);
+		} else {
+			flying = true;
+			await Promise.all([
+				animate(held, [{ opacity: heldFrom }, { opacity: 0 }], { duration: 140, fill: 'forwards' }),
+				animate(flyer, [at(from), at(to)], { ...travel, fill: 'both' }),
+				animate(writing, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], {
+					duration: FLY_TIME,
+					fill: 'both'
+				}),
+				animate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], { duration: FLY_TIME, fill: 'forwards' })
+			]);
+		}
 		if (mine !== turn) return;
+		// Back on its nail, under the one in the air as it lands; then gone.
+		away = false;
+		await tick();
 		dialog.close();
 		stop();
-		away = false;
+		flying = false;
 		onback?.();
 	}
 
@@ -147,6 +274,7 @@
 
 <dialog
 	class="jobs"
+	class:flying
 	aria-labelledby="{id}-title"
 	bind:this={dialog}
 	oncancel={(e) => {
@@ -159,6 +287,11 @@
 	{onclick}
 >
 	<div class="scrim" bind:this={scrim}></div>
+
+	<!-- In the air: only seen while it flies. Under the one in hand, which comes clear over it. -->
+	<span class="flyer" bind:this={flyer} aria-hidden="true">
+		<SheetPreview {projects} bind:writing />
+	</span>
 
 	<div class="held" bind:this={held}>
 		<Clipboard>
@@ -242,10 +375,31 @@
 	/* As tall as the list, or the window: then the list scrolls, under the heading. */
 	.held {
 		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-direction: column;
 		width: min(25rem, 100%);
 		max-height: 100%;
+	}
+
+	/* Under the one in the air, while it flies. */
+	.flying .held {
+		opacity: 0;
+	}
+
+	/* The clipboard in the air: only seen while it flies, turning about its middle. */
+	.flyer {
+		position: fixed;
+		top: 0;
+		left: 0;
+		display: grid;
+		grid-template-rows: minmax(0, 1fr);
+		pointer-events: none;
+		visibility: hidden;
+	}
+
+	.flying .flyer {
+		visibility: visible;
 	}
 
 	/* Printed at the top of the sheet, under the clip. */

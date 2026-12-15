@@ -1,11 +1,18 @@
 <!--
 	The projects, framed, newest first, on timber shelves along the wall:
-	three to a shelf where there's room, then two, as many shelves as it takes.
-	Gaps on the last shelf are filled with odds and ends (a toolbox, a hard
-	hat...), so it looks used rather than unfinished. On phones it's one
-	shelf with all of them on it, to swipe along; and once there are a few,
-	a job sheet hangs on the wall under it, listing them all, to go straight
-	to one (see JobSheet.svelte and JobList.svelte).
+	three to a shelf where there's room, then two, up to three shelves. Gaps
+	on the last shelf are filled with odds and ends (a toolbox, a hard
+	hat...), so it looks used rather than unfinished. If there are more than
+	fit, the last shelf has one project on it, then a job sheet hung on the
+	wall where a frame would stand (see PinnedSheet.svelte), then odds and
+	ends in any room left. Taken down, the sheet lists every project, on the
+	shelves or not (see JobList.svelte), and picking one takes it down to
+	look at, straight away.
+
+	On phones it's one shelf with all of them on it, to swipe along; and once
+	there are a few, a job sheet hangs on the wall under it (see
+	JobSheet.svelte). Picking one off that slides the shelf along to it
+	first, and then takes it down.
 
 	Each place on a shelf has three rows, shared with the others on the same
 	shelf (subgrid): the thing standing on it, the plank, and the label under
@@ -26,6 +33,7 @@
 	import Frame from './Frame.svelte';
 	import JobList from './JobList.svelte';
 	import JobSheet from './JobSheet.svelte';
+	import PinnedSheet from './PinnedSheet.svelte';
 	import Viewer from './Viewer.svelte';
 	import Drill from './props/Drill.svelte';
 	import HardHat from './props/HardHat.svelte';
@@ -47,12 +55,30 @@
 	let sheetAway = $state(false);
 	/** Settles once the job sheet's back on its nail, while one picked off it waits. */
 	let sheetBack: (() => void) | undefined;
+	/** The job sheet on the wall: on phones, under the shelf; and on the last of the stacked shelves. */
+	let phoneSheet = $state<HTMLElement>();
+	let pinnedSheet = $state<HTMLElement>();
+	/**
+	 * What gets focus back once a project picked off the job sheet on the
+	 * shelves is put back: the sheet on the wall. The browser would give it
+	 * back to the job it was picked from, but that's been put back too, by
+	 * then, so it can't.
+	 */
+	let refocus: HTMLElement | undefined;
 
 	/**
-	 * Picked off the job sheet: the sheet goes back up, the shelf slides
-	 * along to bring the frame to the middle, and then it's taken down.
+	 * Picked off the job sheet. On phones, the sheet goes back up, the shelf
+	 * slides along to bring the frame to the middle, and then it's taken
+	 * down. Where the shelves are stacked, it's taken down straight away,
+	 * over the sheet, which fades (see JobList.svelte).
 	 */
 	async function choose(id: string) {
+		if (!phoneSheet?.offsetWidth) {
+			refocus = pinnedSheet?.closest('button') ?? undefined;
+			replaceState('', { project: id });
+			return;
+		}
+
 		const back = new Promise<void>((resolve) => {
 			sheetBack = resolve;
 			setTimeout(resolve, 600);
@@ -109,8 +135,42 @@
 		]
 	];
 
-	/** How many gaps the last shelf has, with this many to a shelf. */
-	const gaps = (perShelf: number) => (perShelf - (projects.length % perShelf)) % perShelf;
+	/** How many shelves there are at most, where they're stacked. */
+	const SHELVES = 3;
+
+	/**
+	 * Where everything goes, with this many to a shelf (`name`d, for its
+	 * classes): which projects are out on the shelves, whether the job sheet's
+	 * pinned up, and which odds and ends fill the gaps left on the last shelf.
+	 * Each of them that's out gets `in-<name>`, and `start-<name>` or
+	 * `end-<name>` at either end of a shelf; the rest are left off.
+	 */
+	function arrange(perShelf: number, name: string) {
+		const room = SHELVES * perShelf;
+		const pinned = projects.length > room;
+		// More than fit: the last shelf has one, then the job sheet, then the last odds and ends in any room left.
+		const shown = pinned ? room - perShelf + 1 : projects.length;
+		const gaps = pinned ? perShelf - 2 : (perShelf - (projects.length % perShelf)) % perShelf;
+		const fillers = FILLERS.map((_, i) => (pinned ? i >= FILLERS.length - gaps : i < gaps));
+
+		// In order, as they're laid out on the shelves (and in the page).
+		let at = 0;
+		const place = (out: boolean) => {
+			if (!out) return {};
+			const spot = at++ % perShelf;
+			return { [`in-${name}`]: true, [`start-${name}`]: spot === 0, [`end-${name}`]: spot === perShelf - 1 };
+		};
+		return {
+			projects: projects.map((_, i) => place(i < shown)),
+			sheet: place(pinned),
+			fillers: fillers.map(place)
+		};
+	}
+
+	const two = $derived(arrange(2, 'two'));
+	const three = $derived(arrange(3, 'three'));
+	/** Whether the job sheet's pinned up on the shelves, two or three to a shelf. */
+	const pinnable = $derived(projects.length > SHELVES * 2);
 
 	/*
 	 * Coming back to the page (a refresh, or Back from another site) starts
@@ -130,7 +190,7 @@
 <div class="shelving">
 	<ul class="shelves">
 		{#each projects as project, i (project.id)}
-			<li class="place" class:last={i === projects.length - 1}>
+			<li class={['place', two.projects[i], three.projects[i], { last: i === projects.length - 1 }]}>
 				<Frame
 					{project}
 					away={away === project.id}
@@ -151,8 +211,20 @@
 			</li>
 		{/each}
 
+		{#if pinnable}
+			<li class={['place', 'pinned', two.sheet, three.sheet]}>
+				<PinnedSheet
+					{projects}
+					away={sheetAway}
+					onopen={() => pushState('', { jobs: true })}
+					bind:swing={pinnedSheet}
+				/>
+				<span class="plank" aria-hidden="true"></span>
+			</li>
+		{/if}
+
 		{#each FILLERS as things, i (i)}
-			<li class="place filler" class:of-two={i < gaps(2)} class:of-three={i < gaps(3)} aria-hidden="true">
+			<li class={['place', 'filler', two.fillers[i], three.fillers[i]]} aria-hidden="true">
 				<span class="things">
 					{#each things as { thing: Thing, width, nudge = 0 }, j (j)}
 						<span class="thing" style:width="{width}%" style:right="{nudge}%"><Thing /></span>
@@ -165,17 +237,33 @@
 
 	{#if listed}
 		<div class="jobs">
-			<JobSheet {projects} away={sheetAway} onopen={() => pushState('', { jobs: true })} />
+			<JobSheet
+				{projects}
+				away={sheetAway}
+				onopen={() => pushState('', { jobs: true })}
+				bind:swing={phoneSheet}
+			/>
 		</div>
 	{/if}
 </div>
 
-<Viewer project={open} origins={covers} bind:away onclose={() => history.back()} />
+<Viewer
+	project={open}
+	origins={covers}
+	bind:away
+	onclose={() => history.back()}
+	onback={() => {
+		refocus?.focus({ preventScroll: true });
+		refocus = undefined;
+	}}
+/>
 
-{#if listed}
+{#if listed || pinnable}
 	<JobList
 		{projects}
 		open={!!page.state.jobs}
+		origins={[phoneSheet, pinnedSheet]}
+		superseded={!!page.state.project}
 		bind:away={sheetAway}
 		onclose={() => history.back()}
 		onchoose={choose}
@@ -214,12 +302,9 @@
 		justify-items: center;
 	}
 
-	/* Odds and ends, stood on the plank where a frame would be. */
-	.filler {
-		display: none;
-	}
-
 	/*
+	 * Odds and ends, stood on the plank where a frame would be.
+	 *
 	 * They stand forward of the frames, on the plank's top (its lit strip),
 	 * rather than on its back edge where the frames lean on the wall.
 	 */
@@ -357,6 +442,12 @@
 			scroll-snap-align: center;
 		}
 
+		/* Only the projects: the job sheet hangs underneath instead. */
+		.filler,
+		.pinned {
+			display: none;
+		}
+
 		.jobs {
 			display: block;
 			margin-top: 2.25rem;
@@ -389,56 +480,59 @@
 		}
 	}
 
-	/* Two to a shelf. */
+	/*
+	 * Two to a shelf: only what's out (see arrange), with the shelves' ends
+	 * a little past the things at either end, a bracket under each.
+	 */
 	@container shelving (34rem <= width < 58rem) {
 		.shelves {
 			--per-shelf: 2;
 		}
 
-		.filler.of-two {
-			display: grid;
+		.place:not(.in-two) {
+			display: none;
 		}
 
-		.place:nth-child(2n + 1) .plank {
+		.start-two .plank {
 			--reach-left: var(--overhang);
 		}
 
-		.place:nth-child(2n + 1) .plank::before {
+		.start-two .plank::before {
 			left: calc(var(--reach-left) - 0.5 * var(--bracket-width));
 		}
 
-		.place:nth-child(2n) .plank {
+		.end-two .plank {
 			--reach-right: var(--overhang);
 		}
 
-		.place:nth-child(2n) .plank::after {
+		.end-two .plank::after {
 			display: block;
 		}
 	}
 
-	/* Three to a shelf. */
+	/* Three to a shelf: the same. */
 	@container shelving (width >= 58rem) {
 		.shelves {
 			--per-shelf: 3;
 		}
 
-		.filler.of-three {
-			display: grid;
+		.place:not(.in-three) {
+			display: none;
 		}
 
-		.place:nth-child(3n + 1) .plank {
+		.start-three .plank {
 			--reach-left: var(--overhang);
 		}
 
-		.place:nth-child(3n + 1) .plank::before {
+		.start-three .plank::before {
 			left: calc(var(--reach-left) - 0.5 * var(--bracket-width));
 		}
 
-		.place:nth-child(3n) .plank {
+		.end-three .plank {
 			--reach-right: var(--overhang);
 		}
 
-		.place:nth-child(3n) .plank::after {
+		.end-three .plank::after {
 			display: block;
 		}
 	}
