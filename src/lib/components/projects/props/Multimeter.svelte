@@ -1,4 +1,4 @@
-<!-- A multimeter in a yellow holster, standing up, reading mains voltage. Sits on its bottom edge. -->
+<!-- A multimeter in a yellow holster, standing up, switched off. Sits on its bottom edge. -->
 <script lang="ts">
 	const id = $props.id();
 </script>
@@ -18,18 +18,9 @@
 
 	<rect x="1" y="1" width="46" height="87" rx="7" fill="url(#{id}-holster)" />
 	<rect x="6" y="6" width="36" height="77" rx="4" fill="#24272d" />
-	<!-- Display. -->
+	<!-- Display: blank, with the light catching its glass. -->
 	<rect x="9" y="10" width="30" height="16" rx="1.5" fill="url(#{id}-screen)" />
-	<text
-		x="36"
-		y="22.5"
-		text-anchor="end"
-		font-family="ui-monospace, monospace"
-		font-size="10.5"
-		font-weight="700"
-		fill="#1e2a1c">240</text
-	>
-	<text x="12" y="15.5" font-family="system-ui, sans-serif" font-size="4" font-weight="700" fill="#1e2a1c">V~</text>
+	<path d="M23 10h7l-6 16h-7Z" fill="#fff" opacity="0.2" />
 	<!-- Buttons. -->
 	<rect x="9" y="30" width="8" height="3.5" rx="1" fill="#4a4f57" />
 	<rect x="20" y="30" width="8" height="3.5" rx="1" fill="#4a4f57" />
