@@ -22,7 +22,7 @@
 	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
 	import Frame from './Frame.svelte';
 	import Viewer from './Viewer.svelte';
-	import CableReel from './props/CableReel.svelte';
+	import Drill from './props/Drill.svelte';
 	import HardHat from './props/HardHat.svelte';
 	import Mug from './props/Mug.svelte';
 	import Multimeter from './props/Multimeter.svelte';
@@ -37,17 +37,18 @@
 
 	/**
 	 * What fills each gap on the last shelf, in order. `width` is how much of
-	 * the place (%) each thing takes up, which sets its size.
+	 * the place (%) each thing takes up, which sets its size; `nudge`, how far
+	 * (% of the place) it's moved left from where it would otherwise stand.
 	 */
-	const FILLERS: { thing: Component; width: number }[][] = [
+	const FILLERS: { thing: Component; width: number; nudge?: number }[][] = [
 		[
 			{ thing: Toolbox, width: 46 },
 			{ thing: HardHat, width: 32 }
 		],
 		[
-			{ thing: CableReel, width: 34 },
-			{ thing: Multimeter, width: 15 },
-			{ thing: Mug, width: 13 }
+			{ thing: Drill, width: 32, nudge: 5 },
+			{ thing: Multimeter, width: 13 },
+			{ thing: Mug, width: 21.75 }
 		]
 	];
 
@@ -96,8 +97,8 @@
 		{#each FILLERS as things, i (i)}
 			<li class="place filler" class:of-two={i < gaps(2)} class:of-three={i < gaps(3)} aria-hidden="true">
 				<span class="things">
-					{#each things as { thing: Thing, width }, j (j)}
-						<span class="thing" style:width="{width}%"><Thing /></span>
+					{#each things as { thing: Thing, width, nudge = 0 }, j (j)}
+						<span class="thing" style:width="{width}%" style:right="{nudge}%"><Thing /></span>
 					{/each}
 				</span>
 				<span class="plank"></span>
