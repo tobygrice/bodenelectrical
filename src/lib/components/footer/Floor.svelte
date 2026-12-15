@@ -242,15 +242,16 @@
 	/*
 	 * How deep the floor is (taller if the small print needs it, on phones).
 	 * Where the page runs on under a phone's home indicator (in some apps'
-	 * built-in browsers, say), there's that much more floor below it, so the
-	 * small print stays clear of the indicator without crowding the skirting.
+	 * built-in browsers, say), or under the buttons docked at the foot of the
+	 * window (`--dock`, see app.css), there's that much more floor below it,
+	 * so the small print stays clear of them without crowding the skirting.
 	 */
 	.floor {
 		position: relative;
 		display: flex;
 		align-items: flex-end;
 		min-height: clamp(4rem, 12vh, 7.5rem);
-		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--dock, 0px));
 		/* Until it's drawn. */
 		background: linear-gradient(#2b3651, #141a2a);
 	}

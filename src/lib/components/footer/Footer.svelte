@@ -23,6 +23,15 @@
 
 <style>
 	/*
+	 * Its layering (the switches over their rail, say) kept to itself, under
+	 * the buttons docked at the foot of the window on phones (see
+	 * CallToAction.svelte).
+	 */
+	footer {
+		isolation: isolate;
+	}
+
+	/*
 	 * Painted timber, a shade lighter than the wall and with a little sheen:
 	 * a lit, rounded top edge, then its flat face, down to a dark line where
 	 * it meets the floor.

@@ -20,9 +20,9 @@
 	let callSign = $state<HTMLElement>();
 	let cta = $state<HTMLElement>();
 	/*
-	 * Things on the landing that stand off the wall and cast shadows. The
-	 * button (or, on phones, the pair that replaces it) is among them so the
-	 * bulb hangs clear of it.
+	 * Things on the landing that stand off the wall and cast shadows: the
+	 * shelf, the phone number, and on phones the pair of buttons docked at
+	 * the foot of the window. The bulb hangs clear of them.
 	 */
 	const casters = $derived([shelf, callSign, cta].filter((el) => el !== undefined));
 	let pendant = $state<ReturnType<typeof PendantLight>>();
@@ -87,6 +87,16 @@
 <div class="grain" aria-hidden="true"></div>
 
 <style>
+	/*
+	 * On down the page, everything keeps its layering (the projects' frames
+	 * over their planks, say) to itself, so it all stays under the buttons
+	 * docked at the foot of the window on phones (see CallToAction.svelte),
+	 * as well as under the lights. The footer does the same.
+	 */
+	main {
+		isolation: isolate;
+	}
+
 	/*
 	 * Film grain over the whole site: a little texture, and it dithers away
 	 * banding in the dark gradients. It eases back, but doesn't vanish, under

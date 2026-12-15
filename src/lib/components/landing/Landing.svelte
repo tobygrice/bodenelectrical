@@ -7,10 +7,12 @@
 
 	In windows taller than they're wide (phones, upright tablets), or too
 	narrow for the logo beside the form, there's one column: the logo up top,
-	the button near the bottom with the shelf under it, and the form below,
+	the shelf near the bottom with the button under it, and the form below,
 	just off the first screen.
 
-	All of it scrolls away with the page: nothing stays fixed to the window.
+	All of it scrolls away with the page, but for the pair of buttons that
+	take the button's place in one column: they stay docked at the foot of
+	the window (see CallToAction.svelte).
 -->
 <script lang="ts">
 	import about from '$content/about';
@@ -322,10 +324,11 @@
 	 * Taller than it's wide (phones held upright, and the like), or so narrow
 	 * that the form (24.5rem at least) would take up more than half of it,
 	 * crowding the logo: everything lines up in one centred column. The logo
-	 * goes up top, and the button and the menu below it stay at the bottom,
+	 * goes up top, and the menu and the button below it stay at the bottom,
 	 * where thumbs can reach them. The bulb hangs in between, its cord running
 	 * down past the logo (see the cord length in PendantLight.svelte). The
-	 * form's just below. On bigger screens, it all grows a little.
+	 * form's just below. On bigger screens, it all grows a little. (The
+	 * column's width is `--column`, in app.css.)
 	 *
 	 * Not on a short screen, though, like a phone on its side: there's no
 	 * room for all that, and the bulb, in one screen (and before the lights
@@ -337,13 +340,9 @@
 			padding: 0;
 		}
 
+		/* Up from the foot as far as the buttons are docked, so they're docked right where they are. */
 		.screen {
 			--gap: clamp(1.75rem, 5vh, 3rem);
-			/*
-			 * The button and the shelf: across a phone, a little wider on
-			 * bigger screens, and narrower on short ones (and so shorter).
-			 */
-			--column: min(100vw - 2 * var(--edge), 50vh, clamp(26rem, 38vh, 32rem));
 			box-sizing: border-box;
 			min-height: 100vh;
 			min-height: 100svh;
@@ -351,7 +350,7 @@
 			flex-direction: column;
 			align-items: center;
 			gap: var(--gap);
-			padding: var(--edge);
+			padding: var(--edge) var(--edge) var(--dock-inset);
 		}
 
 		/* The logo, stacked, clear of the work light. */
@@ -371,20 +370,24 @@
 			display: none;
 		}
 
-		/* Here it gives way to a pair of buttons, to call or to go down to the form. */
-		.cta {
-			order: 1;
-			align-self: stretch;
-			width: var(--column);
-			margin: auto auto 0;
-		}
-
-		/* At the foot of the first screen. No rods to run past the logo: it's fixed to the wall instead. */
+		/* Down at the bottom. No rods to run past the logo: it's fixed to the wall instead. */
 		.menu {
 			--shelf-rods: none;
-			order: 2;
+			order: 1;
 			width: var(--column);
-			margin: 0;
+			margin: auto 0 0;
+		}
+
+		/*
+		 * Under it, at the foot of the first screen. Here the button gives way
+		 * to a pair, to call or to go down to the form, which stay there as the
+		 * page scrolls on: this keeps their place.
+		 */
+		.cta {
+			order: 2;
+			align-self: stretch;
+			width: var(--column);
+			margin: 0 auto;
 		}
 
 		.quote {
