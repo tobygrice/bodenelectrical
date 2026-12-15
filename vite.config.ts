@@ -24,8 +24,8 @@ export default defineConfig({
 			// by not caching them apart.)
 			inlineStyleThreshold: Infinity,
 
-			// Built for Cloudflare Pages: the page as files, and the quote endpoint as
-			// a Pages Function. Its settings are in wrangler.jsonc.
+			// Built for Cloudflare Workers: the page and its files, served as they are,
+			// and a Worker for the quote endpoint. Its settings are in wrangler.jsonc.
 			adapter: adapter()
 		})
 	]

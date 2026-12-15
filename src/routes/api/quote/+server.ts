@@ -1,7 +1,7 @@
 /*
  * Where the quote form sends its requests: checks them over, and emails them
  * on (see src/lib/server). The page itself is built ahead of time, but this
- * runs on every request, as a Cloudflare Pages Function.
+ * runs on every request, in the site's Cloudflare Worker.
  *
  * The form sends with JavaScript and gets JSON back. Without JavaScript, the
  * browser posts the form itself, and gets a plain page back.

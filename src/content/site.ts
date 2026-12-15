@@ -25,7 +25,7 @@ export default {
 	startButton: `Let's get to work`,
 
 	/** The page's title: the headline in Google's search results, and the name on the browser tab. Keep it under 60 letters or so. */
-	title: `Boden Electrical | 24/7 Electricians in Adelaide`,
+	title: `Boden Electrical | 24/7 Adelaide Electricians`,
 
 	/**
 	 * The sentence or two that Google shows under the title in search results,

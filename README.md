@@ -6,7 +6,7 @@ on past the free quote form, About us and the projects on their shelves, down
 to the switchboard and the floor.
 
 Built with [SvelteKit](https://svelte.dev/docs/kit) and hosted on
-[Cloudflare Pages](https://pages.cloudflare.com).
+[Cloudflare Workers](https://workers.cloudflare.com).
 
 ## Changing the words and projects
 
@@ -21,7 +21,7 @@ npm install
 npm run dev     # the site, at the address it prints
 npm run check   # type-check everything
 npm run build   # what the live site runs
-npm run preview # serves the build on Cloudflare's own runtime, at http://localhost:8788
+npm run preview # serves the build on Cloudflare's own runtime, at http://localhost:8787
 ```
 
 It needs Node.js 22.19 or later (Cloudflare builds with the version in
@@ -47,26 +47,30 @@ than taking the live site down.
 | `src/lib/sections.ts`     | The ids of the page's sections, which links to them use                       |
 | `src/lib/seo.ts`          | What search engines and link previews read: see below                         |
 | `static`                  | Files served as they are: the favicon and the link-preview picture            |
-| `wrangler.jsonc`          | The site's settings on Cloudflare Pages: see below                            |
+| `wrangler.jsonc`          | The site's settings on Cloudflare: see below                                  |
 
 ### Hosting
 
-The site's on Cloudflare Pages, which builds and publishes it whenever
-`main` is pushed to GitHub. The page and its files are served as they are;
-the quote endpoint runs as a Pages Function. To set it up:
+The site runs on Cloudflare Workers, which builds and deploys it whenever
+`main` is pushed to GitHub. The page and its files are served as they are,
+without running any code; the Worker itself only answers the quote form. To
+set it up:
 
-1. In Cloudflare's dashboard, under **Workers & Pages**, create a Pages
-   project from the GitHub repository. Call it `bodenelectrical` (the
-   `name` in `wrangler.jsonc`).
-2. Build settings: framework preset **SvelteKit**, build command
-   `npm run build`, output directory `.svelte-kit/cloudflare`.
-3. Under **Custom domains**, add `bodenelectrical.com.au`.
-4. For visitor numbers, turn on **Web Analytics** under the project's
-   **Metrics**. Cloudflare adds it to the page itself: there's no code for it.
+1. In Cloudflare's dashboard, under **Workers & Pages**, create a Worker by
+   importing the GitHub repository. Call it `bodenelectrical` (the `name` in
+   `wrangler.jsonc`: Cloudflare won't deploy it under another).
+2. Build command `npm run build`; deploy command `npx wrangler deploy` (the
+   default).
+3. It's then live at `bodenelectrical.<your-subdomain>.workers.dev`. For the
+   real address, add `bodenelectrical.com.au` under the Worker's **Settings >
+   Domains & Routes** (the domain has to be on the same Cloudflare account).
+4. For visitor numbers, turn on **Web Analytics** for the domain once it's
+   on Cloudflare. Cloudflare adds it to the page itself: there's no code for it.
 
-Settings like the runtime version are in `wrangler.jsonc`, which Pages reads
+The Worker's settings are in `wrangler.jsonc`, and each deploy applies them
 over the dashboard's. Secrets (the email key, see below) are the exception:
-they're set in the dashboard, never in a file.
+they're set in the dashboard, never in a file. What the quote endpoint logs
+(requests that didn't send, say) is under the Worker's **Observability**.
 
 ### Search engines
 
@@ -78,7 +82,7 @@ the title and description, link-preview tags with a picture
 the page, from routes of the same names.
 
 Everything points at the address in `site.ts` (`website`), even before the
-site's live there. Until then, links to the site's `pages.dev` address come
+site's live there. Until then, links to the site's `workers.dev` address come
 without a picture. Once it's live, add it to
 [Google Search Console](https://search.google.com/search-console) and submit
 `sitemap.xml`.

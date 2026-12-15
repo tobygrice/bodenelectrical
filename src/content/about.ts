@@ -6,7 +6,7 @@ export default {
 	/** The section's name: on the menu shelf, over the heading, and on the landing's pointer down to it. */
 	label: `About us`,
 
-	heading: `Local electricians who turn up, sort it out and leave it tidy.`,
+	heading: `Local Adelaide electricians who turn up, sort it out and leave it tidy.`,
 
 	text: `
 		Boden Electrical is a locally owned and operated electrical contracting business based in Adelaide, South Australia.
