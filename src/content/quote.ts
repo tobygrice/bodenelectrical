@@ -31,5 +31,8 @@ export default {
 	failed: `Sorry, that didn't send. Please try again in a minute, or call us on`,
 
 	/** Short, for buttons and links elsewhere that go to the form. */
-	link: `Free quote`
+	link: `Free quote`,
+
+	/** Shorter still: on phones, the button beside "Call" at the bottom of the screen. */
+	button: `Quote`
 };

@@ -9,6 +9,7 @@
 	import { onMount, tick } from 'svelte';
 	import quote from '$content/quote';
 	import site from '$content/site';
+	import Envelope from '$lib/components/Envelope.svelte';
 	import Handset from '$lib/components/Handset.svelte';
 	import { telLink } from '$lib/format';
 	import { quoteHeading } from '$lib/quote/navigate';
@@ -82,14 +83,18 @@
 		</svg>
 	</button>
 
-	<!-- Phones only. -->
-	<div class="pair casts-shadow" bind:this={element}>
+	<!--
+		Phones only. Floating a little way off the wall, further than anything
+		else, so the work lights cast its shadow well down the page beneath it.
+	-->
+	<div class="pair casts-shadow" data-lift="2.5" bind:this={element}>
 		<a class="call" href={telLink(site.phone)}>
 			<Handset />
 			Call
 		</a>
 		<a class="quote" class:up={formAbove} href="#{SECTIONS.quote}">
-			{quote.link}
+			<Envelope />
+			{quote.button}
 			<svg class="way" viewBox="0 0 14 8" aria-hidden="true">
 				<polyline points="1.5,1.5 7,6.5 12.5,1.5" />
 			</svg>

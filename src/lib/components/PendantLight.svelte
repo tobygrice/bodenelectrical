@@ -46,7 +46,9 @@
 		target?: HTMLElement;
 		/**
 		 * Other things standing off the wall that should cast shadows the same way.
-		 * If they're under the bulb, it hangs clear above them.
+		 * If they're under the bulb, it hangs clear above them. One with a
+		 * `data-lift` stands that many times further off the wall, so its
+		 * shadow falls longer and softer.
 		 */
 		casters?: HTMLElement[];
 		/**
@@ -172,8 +174,8 @@
 			color: filament.color,
 			ambient: 0
 		};
-		/** Everything casting a shadow: the target, then the casters. */
-		let shadowed: { el: HTMLElement; x: number; y: number; shadow: string }[] = [];
+		/** Everything casting a shadow: the target, then the casters (each `lift` times as far off the wall). */
+		let shadowed: { el: HTMLElement; x: number; y: number; lift: number; shadow: string }[] = [];
 		let depth = 8;
 		let measuredTarget: HTMLElement | undefined;
 		let measuredCasters: HTMLElement[] | undefined;
@@ -332,7 +334,15 @@
 			shadowed = [target, ...casters].flatMap((el) => {
 				if (!el) return [];
 				const box = boxOf(el);
-				return [{ el, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, shadow: '' }];
+				return [
+					{
+						el,
+						x: (box.left + box.right) / 2,
+						y: (box.top + box.bottom) / 2,
+						lift: Number(el.dataset.lift) || 1,
+						shadow: ''
+					}
+				];
 			});
 			const inPool = [target, hangOver].flatMap((el) => {
 				if (!el) return [];
@@ -397,15 +407,16 @@
 		function castShadow(daylight: number) {
 			if (shadowed.length === 0) return;
 			const fixtures = overheadFixtures(pose.layout);
-			const k = depth / model.distance;
-			const ko = depth / height;
 
 			for (const sign of shadowed) {
+				const off = depth * sign.lift;
+				const k = off / model.distance;
+				const ko = off / height;
 				const direct = wallLight(light, model, sign.x, sign.y);
 				const bulb = {
 					x: (sign.x - light.x) * k,
 					y: (sign.y - light.y) * k,
-					blur: 1.5 + depth * 0.5,
+					blur: 1.5 + off * 0.5,
 					alpha: (0.75 * direct) / (direct + light.ambient)
 				};
 
@@ -415,7 +426,7 @@
 				const overhead = {
 					x: (sign.x - fixture.x) * ko,
 					y: (sign.y - fixture.y) * ko,
-					blur: 3 + depth * OVERHEAD_SHADOW_SOFTNESS,
+					blur: 3 + off * OVERHEAD_SHADOW_SOFTNESS,
 					alpha: OVERHEAD_SHADOW_ALPHA * daylight
 				};
 
