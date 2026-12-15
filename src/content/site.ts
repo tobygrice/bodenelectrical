@@ -22,7 +22,7 @@ export default {
 	callToAction: `Call for a free quote`,
 
 	/** The button that turns the lights on. */
-	startButton: `Let's get to work`,
+	startButton: `Work with us`,
 
 	/** The page's title: the headline in Google's search results, and the name on the browser tab. Keep it under 60 letters or so. */
 	title: `Boden Electrical | 24/7 Adelaide Electricians`,

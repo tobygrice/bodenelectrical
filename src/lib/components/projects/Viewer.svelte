@@ -445,11 +445,16 @@
 		stroke-linejoin: round;
 	}
 
+	/*
+	 * Scrolling sideways if there are too many to fit, which crops anything
+	 * outside its padding: so there's padding all round for the ring around
+	 * the one showing (or focused), which stands 5px out.
+	 */
 	.thumbs {
 		display: flex;
 		gap: 0.5rem;
 		justify-content: center;
-		padding: 0 0.75rem 0.9rem;
+		padding: 0.4rem 0.75rem 0.9rem;
 		overflow-x: auto;
 	}
 
