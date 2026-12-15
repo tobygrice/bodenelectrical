@@ -30,6 +30,12 @@ export default {
 	/** If it didn't send. The phone number's added on the end. */
 	failed: `Sorry, that didn't send. Please try again in a minute, or call us on`,
 
+	/**
+	 * Only for browsers with JavaScript turned off, which can't send the form
+	 * (it's how spam's kept out). The phone number's added on the end.
+	 */
+	needsScript: `Sending this needs JavaScript turned on. Or call us on`,
+
 	/** Short, for buttons and links elsewhere that go to the form. */
 	link: `Free quote`,
 

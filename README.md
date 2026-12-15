@@ -43,11 +43,12 @@ than taking the live site down.
 | `src/lib/landing`         | Holding the page on the landing until the lights are on                       |
 | `src/lib/quote`           | The quote form's rules (shared by the browser and the server), and its photos |
 | `src/lib/projects`        | Loading the projects from `src/content/projects`, and checking them over      |
-| `src/lib/server`          | Sending email                                                                 |
+| `src/lib/server`          | Checking quote requests over (photos, Turnstile, rate limit), sending email   |
 | `src/lib/sections.ts`     | The ids of the page's sections, which links to them use                       |
 | `src/lib/seo.ts`          | What search engines and link previews read: see below                         |
 | `static`                  | Files served as they are: the favicon and the link-preview picture            |
 | `wrangler.jsonc`          | The site's settings on Cloudflare: see below                                  |
+| `_headers`                | Security headers for the page and its files: see "Security" below             |
 
 ### Hosting
 
@@ -66,6 +67,10 @@ set it up:
    Domains & Routes** (the domain has to be on the same Cloudflare account).
 4. For visitor numbers, turn on **Web Analytics** for the domain once it's
    on Cloudflare. Cloudflare adds it to the page itself: there's no code for it.
+5. Once the domain's on Cloudflare, under its **SSL/TLS > Edge Certificates**,
+   turn on **Always Use HTTPS**, so `http://` addresses go to `https://`.
+   Leave its HSTS setting off: the site sends that itself (see "Security"
+   below).
 
 The Worker's settings are in `wrangler.jsonc`, and each deploy applies them
 over the dashboard's. Secrets (the email key, see below) are the exception:
@@ -93,3 +98,30 @@ Sending email isn't connected yet. Until it is, the quote form works in
 development (the server prints what it would have sent) but tells customers
 on the live site to call instead. The steps to connect it are at the top of
 [`src/lib/server/mail.ts`](src/lib/server/mail.ts).
+
+Before it is, set up [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/),
+which checks requests come from people, not scripts: the steps are at the top
+of [`src/lib/server/turnstile.ts`](src/lib/server/turnstile.ts). The live
+form won't send without it. (Development uses Cloudflare's test keys, so it
+works there without.) That needs JavaScript, so without it the form says to
+call instead.
+
+### Security
+
+What the quote endpoint does with requests, before anything's emailed:
+
+- **How often:** each sender (IP address) can post 5 times a minute. It's
+  set in `wrangler.jsonc` (`ratelimits`); Cloudflare needs nothing else for it.
+- **Who from:** Turnstile, as above. The hidden box and the time taken to fill
+  the form in catch the laziest bots before that.
+- **How big:** anything over 5 MB is turned away before it's read.
+- **What's in it:** every box is checked again, whatever the browser said,
+  and anything in it that can't be seen is taken out; photos are taken for
+  what their contents show (JPEG, PNG, WebP or HEIC,
+  nothing else) and renamed `photo-1.jpg` and so on.
+
+The page's Content-Security-Policy (what it can load and run) is `csp` in
+`vite.config.ts`. Anything new the page loads from another site has to be
+added there, or browsers will block it. The other security headers are in
+`_headers` for the page and its files, and in `src/hooks.server.ts` for what
+the Worker answers: keep the two the same.

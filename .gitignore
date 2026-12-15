@@ -11,11 +11,13 @@ node_modules
 .DS_Store
 Thumbs.db
 
-# Env
+# Env (and Wrangler's, for `npm run preview`): secrets
 .env
 .env.*
 !.env.example
 !.env.test
+.dev.vars
+.dev.vars.*
 
 # Vite
 vite.config.js.timestamp-*

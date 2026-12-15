@@ -18,6 +18,10 @@
  * 3. Fill in `sendEmail` below: read the key with
  *    `import { env } from '$env/dynamic/private'` (`env.EMAIL_API_KEY`), and
  *    post the email to the service's API, base64-encoding the attachments.
+ *    Pass `replyTo` and the attachments' names and types as they are: they've
+ *    been checked (see $lib/quote/rules and photos.ts).
+ * 4. Set up Turnstile too (see turnstile.ts), if it isn't already: the live
+ *    site won't send without it.
  */
 
 import site from '$content/site';

@@ -1,0 +1,15 @@
+# Headers for the page and its files, which Cloudflare serves as they are,
+# without the Worker. (The build adds its own, for SvelteKit's files, after
+# these.) What the Worker answers itself gets the same ones from
+# src/hooks.server.ts: keep the two the same.
+#
+# The page's main Content-Security-Policy, what it can load and run, is in
+# vite.config.ts (`csp`): it's in the page itself, as only the build knows
+# what's in it. This one adds what a policy in the page can't: that no other
+# site can show it in a frame (to trick people into clicking things on it).
+/*
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000

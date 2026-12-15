@@ -5,8 +5,10 @@
 	src/content/quote.ts.
 
 	With the script running it checks itself as it goes, shrinks the photos
-	before sending them (see $lib/quote/photos), and sends without leaving
-	the page. Without it, it's an ordinary form that posts itself.
+	before sending them (see $lib/quote/photos), checks it's a person sending
+	it (see $lib/quote/turnstile), and sends without leaving the page. Without
+	it, it's an ordinary form that posts itself, but it can't be sent: the
+	server turns away anything that hasn't been through that check.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
@@ -22,9 +24,11 @@
 		isRequired,
 		MAX_PHOTOS,
 		readFields,
+		TURNSTILE_FIELD,
 		type FieldName,
 		type FieldProblems
 	} from '$lib/quote/rules';
+	import { personCheck, type PersonCheck } from '$lib/quote/turnstile';
 	import { headingId, SECTIONS } from '$lib/sections';
 
 	const id = $props.id();
@@ -47,6 +51,12 @@
 	let enhanced = $state(false);
 	/** When it was ready to fill in: bots fill everything in at once (see MIN_FILL_TIME). */
 	let readyAt = 0;
+	/** Where Turnstile goes, if it has to ask the person something. */
+	let checkBox = $state<HTMLElement>();
+	/** Whether it is asking, so it needs room. */
+	let asking = $state(false);
+	/** Turnstile, once someone's started on the form. */
+	let check: PersonCheck | undefined;
 
 	/** Each print leans a little differently, as if dropped on the panel. */
 	const TILTS = [-2.2, 1.6, -0.8, 2.4, -1.6, 0.9];
@@ -64,8 +74,17 @@
 		readyAt = Date.now();
 		return () => {
 			for (const photo of photos) URL.revokeObjectURL(photo.url);
+			check?.remove();
 		};
 	});
+
+	/**
+	 * Starts Turnstile checking it's a person filling the form in, once they
+	 * start on it: it's usually done before they've finished typing.
+	 */
+	function startCheck() {
+		if (!check && checkBox) check = personCheck(checkBox, () => (asking = true));
+	}
 
 	const fieldId = (name: FieldName) => `${id}-${name}`;
 	const problemId = (name: FieldName) => `${id}-${name}-problem`;
@@ -144,6 +163,10 @@
 		data.set('elapsed', String(Date.now() - readyAt));
 
 		status = 'sending';
+		// Without it the server won't send, but it'll say why, so it's still sent.
+		startCheck();
+		const token = await check?.token();
+		if (token) data.set(TURNSTILE_FIELD, token);
 		try {
 			const response = await fetch(form.action, {
 				method: 'POST',
@@ -155,10 +178,15 @@
 			status = 'failed';
 		}
 		if (status === 'sent') {
+			check?.remove();
+			check = undefined;
 			for (const photo of photos) URL.revokeObjectURL(photo.url);
 			photos = [];
 			await tick();
 			thanks?.focus();
+		} else {
+			// Its answer's been used: a fresh one for trying again.
+			check?.reset();
 		}
 	}
 </script>
@@ -197,6 +225,7 @@
 			enctype="multipart/form-data"
 			novalidate={enhanced}
 			onsubmit={submit}
+			onfocusin={startCheck}
 			bind:this={form}
 		>
 			<div class="fields">
@@ -238,6 +267,11 @@
 			{#if status === 'failed'}
 				<p class="failed" role="alert">{quote.failed} {@render phoneLink()}.</p>
 			{/if}
+
+			<!-- Only without JavaScript (see the end of the styles). -->
+			<p class="needs-script">{quote.needsScript} {@render phoneLink()}.</p>
+
+			<div class="check" class:asking bind:this={checkBox}></div>
 
 			<!-- For bots: hidden from people, who leave it empty. -->
 			<div class="trap" aria-hidden="true">
@@ -521,6 +555,27 @@
 		stroke: currentColor;
 		stroke-width: 1.8;
 		stroke-linecap: round;
+	}
+
+	/*
+	 * Without JavaScript the form can't be sent, so it says so. (There's no
+	 * data-lights without it: see app.css.)
+	 */
+	.needs-script {
+		display: none;
+		margin: 1rem 0 0;
+		color: #9db3da;
+		font-size: 0.8rem;
+		line-height: 1.4;
+	}
+
+	:global(html:not([data-lights])) .needs-script {
+		display: block;
+	}
+
+	/* Turnstile, when it has to ask something: it takes the form's width. */
+	.check.asking {
+		margin-top: 1rem;
 	}
 
 	/* Off the page, so only bots find it. */

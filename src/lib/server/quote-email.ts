@@ -8,6 +8,7 @@ import { telLink } from '$lib/format';
 import type { QuoteFields } from '$lib/quote/rules';
 import { escapeHtml } from './html';
 import { QUOTE_FROM, QUOTE_TO, type Email } from './mail';
+import type { Photo } from './photos';
 
 interface Row {
 	label: string;
@@ -16,12 +17,12 @@ interface Row {
 	href?: string;
 }
 
-export async function quoteEmail(fields: QuoteFields, photos: File[]): Promise<Email> {
+export function quoteEmail(fields: QuoteFields, photos: Photo[]): Email {
 	const rows: Row[] = [
 		{ label: 'Name', value: fields.name },
 		{ label: 'Phone', value: fields.phone, href: telLink(fields.phone) },
 		fields.email
-			? { label: 'Email', value: fields.email, href: `mailto:${fields.email}` }
+			? { label: 'Email', value: fields.email, href: mailtoLink(fields.email) }
 			: { label: 'Email', value: 'Not given' },
 		{ label: 'Suburb', value: fields.suburb }
 	];
@@ -62,14 +63,6 @@ ${rows
 <p style="margin:0;color:#5b6474">${photoLine}</p>
 </div>`;
 
-	const attachments = await Promise.all(
-		photos.map(async (photo, i) => ({
-			filename: photo.name || `photo-${i + 1}.jpg`,
-			contentType: photo.type || 'image/jpeg',
-			content: new Uint8Array(await photo.arrayBuffer())
-		}))
-	);
-
 	return {
 		from: QUOTE_FROM,
 		to: QUOTE_TO,
@@ -77,6 +70,18 @@ ${rows
 		subject: `Quote request: ${fields.name}, ${fields.suburb}`,
 		text,
 		html,
-		attachments
+		// Named and typed by what they are, never by what the sender said (see photos.ts).
+		attachments: photos.map(({ filename, type, content }) => ({ filename, contentType: type, content }))
 	};
+}
+
+/**
+ * A link that starts an email to an address (one that's passed EMAIL, in
+ * $lib/quote/rules). Anything in it that a mail app could read as more than
+ * the address (a ? starting a subject or a copy to someone else, say) is
+ * encoded, so it can't.
+ */
+function mailtoLink(email: string): string {
+	const at = email.lastIndexOf('@');
+	return `mailto:${encodeURIComponent(email.slice(0, at))}@${encodeURIComponent(email.slice(at + 1))}`;
 }

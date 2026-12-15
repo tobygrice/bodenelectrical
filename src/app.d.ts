@@ -9,7 +9,15 @@ declare global {
 			/** The project taken down off the shelf to look at, by its folder's name. */
 			project?: string;
 		}
-		// interface Platform {}
+		interface Platform {
+			/** What the Worker's given by Cloudflare: its bindings, from wrangler.jsonc. */
+			env?: {
+				/** How often each sender can post the quote form: see $lib/server/rate-limit. */
+				QUOTE_LIMIT?: {
+					limit(options: { key: string }): Promise<{ success: boolean }>;
+				};
+			};
+		}
 	}
 }
 
