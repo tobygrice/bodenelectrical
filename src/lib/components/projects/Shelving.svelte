@@ -3,7 +3,9 @@
 	three to a shelf where there's room, then two, as many shelves as it takes.
 	Gaps on the last shelf are filled with odds and ends (a toolbox, a hard
 	hat...), so it looks used rather than unfinished. On phones it's one
-	shelf with all of them on it, to swipe along a frame at a time.
+	shelf with all of them on it, to swipe along; and once there are a few,
+	a job sheet hangs on the wall under it, listing them all, to go straight
+	to one (see JobSheet.svelte and JobList.svelte).
 
 	Each place on a shelf has three rows, shared with the others on the same
 	shelf (subgrid): the thing standing on it, the plank, and the label under
@@ -11,16 +13,19 @@
 	neighbours', so the shelf looks like one piece; and the steel brackets
 	under it, at the joins and the ends.
 
-	Taking a project down to look at adds a step to the browser's history, so
-	Back (or a phone's back gesture) puts it back on the shelf.
+	Taking a project (or the job sheet) down to look at adds a step to the
+	browser's history, so Back (or a phone's back gesture) puts it back.
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
 	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
 	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
 	import Frame from './Frame.svelte';
+	import JobList from './JobList.svelte';
+	import JobSheet from './JobSheet.svelte';
 	import Viewer from './Viewer.svelte';
 	import Drill from './props/Drill.svelte';
 	import HardHat from './props/HardHat.svelte';
@@ -34,6 +39,58 @@
 	/** The project that's off the shelf, from taking it down until it's back. */
 	let away = $state<string>();
 	const open = $derived(projects.find((project) => project.id === page.state.project));
+
+	/** From how many projects the job sheet's hung up (on phones), for going straight to one. */
+	const LISTED_FROM = 6;
+	const listed = $derived(projects.length >= LISTED_FROM);
+	/** Whether the job sheet's off its nail, from taking it down until it's back up. */
+	let sheetAway = $state(false);
+	/** Settles once the job sheet's back on its nail, while one picked off it waits. */
+	let sheetBack: (() => void) | undefined;
+
+	/**
+	 * Picked off the job sheet: the sheet goes back up, the shelf slides
+	 * along to bring the frame to the middle, and then it's taken down.
+	 */
+	async function choose(id: string) {
+		const back = new Promise<void>((resolve) => {
+			sheetBack = resolve;
+			setTimeout(resolve, 600);
+		});
+		replaceState('', {});
+		await back;
+		sheetBack = undefined;
+
+		const photo = covers[id];
+		photo?.scrollIntoView({
+			behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+			block: 'nearest',
+			inline: 'center'
+		});
+		await settled();
+		// So it's what has focus again once it's put back.
+		photo?.closest('button')?.focus({ preventScroll: true });
+		replaceState('', { project: id });
+	}
+
+	/** Once whatever's scrolling has stopped: nothing's moved for a moment (or it's been too long). */
+	function settled(): Promise<void> {
+		return new Promise((resolve) => {
+			let quiet = setTimeout(done, 150);
+			const most = setTimeout(done, 1500);
+			function moved() {
+				clearTimeout(quiet);
+				quiet = setTimeout(done, 100);
+			}
+			function done() {
+				clearTimeout(quiet);
+				clearTimeout(most);
+				removeEventListener('scroll', moved, true);
+				resolve();
+			}
+			addEventListener('scroll', moved, { capture: true, passive: true });
+		});
+	}
 
 	/**
 	 * What fills each gap on the last shelf, in order. `width` is how much of
@@ -105,9 +162,26 @@
 			</li>
 		{/each}
 	</ul>
+
+	{#if listed}
+		<div class="jobs">
+			<JobSheet {projects} away={sheetAway} onopen={() => pushState('', { jobs: true })} />
+		</div>
+	{/if}
 </div>
 
 <Viewer project={open} origins={covers} bind:away onclose={() => history.back()} />
+
+{#if listed}
+	<JobList
+		{projects}
+		open={!!page.state.jobs}
+		bind:away={sheetAway}
+		onclose={() => history.back()}
+		onchoose={choose}
+		onback={() => sheetBack?.()}
+	/>
+{/if}
 
 <style>
 	.shelving {
@@ -238,11 +312,17 @@
 		right: calc(var(--reach-right) - 0.5 * var(--bracket-width));
 	}
 
+	/* Hung up on phones only (below): wider, they're all on the shelves to see. */
+	.jobs {
+		display: none;
+	}
+
 	/*
 	 * Phones, and anywhere narrow: every project on one long shelf, across
-	 * the whole screen, to swipe along. Each frame comes to rest in the
-	 * middle of the screen, one at a time, with its neighbours peeking in
-	 * from the sides; at either end, the end of the shelf.
+	 * the whole screen, to swipe along. A frame always comes to rest in the
+	 * middle of the screen, with its neighbours peeking in from the sides
+	 * (at either end, the end of the shelf); flicked hard, the shelf runs on
+	 * past a few first. The job sheet hangs on the wall underneath.
 	 */
 	@container shelving (width < 34rem) {
 		.shelves {
@@ -273,10 +353,13 @@
 			display: none;
 		}
 
-		/* One frame at a time, however hard it's flicked. */
 		.place {
 			scroll-snap-align: center;
-			scroll-snap-stop: always;
+		}
+
+		.jobs {
+			display: block;
+			margin-top: 2.25rem;
 		}
 
 		/* The ends of the shelf, a little past the end frames, a bracket under each. */

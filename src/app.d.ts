@@ -8,6 +8,8 @@ declare global {
 		interface PageState {
 			/** The project taken down off the shelf to look at, by its folder's name. */
 			project?: string;
+			/** Whether the job sheet's taken down off the wall, to pick a project from. */
+			jobs?: boolean;
 		}
 		interface Platform {
 			/** What the Worker's given by Cloudflare: its bindings, from wrangler.jsonc. */

@@ -89,7 +89,10 @@ export default defineProject({
   who can't see it.
 
 The shelves grow by themselves to fit however many projects there are,
-and any space left at the end of a shelf is filled with tools.
+and any space left at the end of a shelf is filled with tools. On phones,
+where the shelf shows one project at a time, a clipboard hangs under it
+once there are six or more, listing them all so visitors can go straight
+to one.
 
 **To remove a project**, delete its folder. **To hide one** without deleting
 it, put an underscore at the start of its folder's name: `_kitchen-rewire`.
