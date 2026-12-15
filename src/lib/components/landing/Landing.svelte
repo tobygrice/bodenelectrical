@@ -12,7 +12,9 @@
 
 	All of it scrolls away with the page, but for the pair of buttons that
 	take the button's place in one column: they stay docked at the foot of
-	the window (see CallToAction.svelte).
+	the window. With two columns, a button to go back to the form docks in
+	the corner instead, once the form's gone off the top (see
+	CallToAction.svelte).
 -->
 <script lang="ts">
 	import about from '$content/about';
@@ -263,6 +265,17 @@
 			transform 0.6s calc(var(--swap-at) + 0.5s) cubic-bezier(0.2, 0.7, 0.3, 1);
 	}
 
+	/*
+	 * Anything that takes someone to the form (a link to #quote, the button
+	 * docked in the corner, the switchboard's breaker) takes them right back
+	 * up to the top, to see it as it's laid out, with the phone number beside
+	 * it. (It's never as much as a screen down the page, so this is always
+	 * further than the top.)
+	 */
+	.quote > :global(*) {
+		scroll-margin-top: 100vh;
+	}
+
 	/* Pointing on down the page, once the number's in. */
 	.cue {
 		display: grid;
@@ -393,6 +406,11 @@
 		.quote {
 			width: min(100% - 2 * var(--edge), 30rem);
 			margin: clamp(1.5rem, 5vh, 3rem) auto 0;
+		}
+
+		/* Just off the first screen here: straight to it, as the form has it itself (see QuoteForm.svelte). */
+		.quote > :global(*) {
+			scroll-margin-top: var(--edge);
 		}
 	}
 

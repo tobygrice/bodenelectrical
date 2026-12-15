@@ -24,8 +24,7 @@
 <style>
 	/*
 	 * Its layering (the switches over their rail, say) kept to itself, under
-	 * the buttons docked at the foot of the window on phones (see
-	 * CallToAction.svelte).
+	 * the buttons docked at the foot of the window (see CallToAction.svelte).
 	 */
 	footer {
 		isolation: isolate;

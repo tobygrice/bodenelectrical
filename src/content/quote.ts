@@ -36,7 +36,11 @@ export default {
 	 */
 	needsScript: `Sending this needs JavaScript turned on. Or call us on`,
 
-	/** Short, for buttons and links elsewhere that go to the form. */
+	/**
+	 * Short, for buttons and links elsewhere that go to the form: the
+	 * switchboard's breaker, and on computers the button in the bottom right
+	 * corner of the screen.
+	 */
 	link: `Free quote`,
 
 	/** Shorter still: on phones, the button beside "Call" at the bottom of the screen. */

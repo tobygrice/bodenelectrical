@@ -21,8 +21,8 @@
 	let cta = $state<HTMLElement>();
 	/*
 	 * Things on the landing that stand off the wall and cast shadows: the
-	 * shelf, the phone number, and on phones the pair of buttons docked at
-	 * the foot of the window. The bulb hangs clear of them.
+	 * shelf, the phone number, and the buttons docked at the foot of the
+	 * window. The bulb hangs clear of them.
 	 */
 	const casters = $derived([shelf, callSign, cta].filter((el) => el !== undefined));
 	let pendant = $state<ReturnType<typeof PendantLight>>();
@@ -90,8 +90,8 @@
 	/*
 	 * On down the page, everything keeps its layering (the projects' frames
 	 * over their planks, say) to itself, so it all stays under the buttons
-	 * docked at the foot of the window on phones (see CallToAction.svelte),
-	 * as well as under the lights. The footer does the same.
+	 * docked at the foot of the window (see CallToAction.svelte), as well as
+	 * under the lights. The footer does the same.
 	 */
 	main {
 		isolation: isolate;
