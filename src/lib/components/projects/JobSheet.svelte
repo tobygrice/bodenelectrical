@@ -1,6 +1,6 @@
 <!--
 	Every job, on a job sheet on a clipboard, hung on a nail in the wall under
-	the shelf, with a label lettered beside it saying how many there are. For
+	the shelf, with a label lettered beside it saying what it's for. For
 	phones, where the shelf shows one project at a time: it's taken down to
 	pick one from when clicked (see JobList.svelte), and while it's down, the
 	nail's left bare.
@@ -40,8 +40,8 @@
 		</span>
 	</span>
 	<span class="label">
-		<span class="title">All {projects.length} jobs</span>
-		<span class="meta">On the job sheet</span>
+		<span class="title">Tap to see all {projects.length} jobs</span>
+		<span class="meta">Pick one to jump straight to it</span>
 	</span>
 </button>
 
@@ -145,9 +145,16 @@
 	}
 
 	/* Lettered on the wall, like the frames' labels (see Frame.svelte). */
+	/*
+	 * Kept narrow: wrapped, it'd otherwise take all the room going, and push
+	 * the clipboard off to the side, where they should sit together, centred.
+	 */
 	.label {
 		display: grid;
-		gap: 0.35rem;
+		gap: 0.5rem;
+		width: max-content;
+		max-width: 10rem;
+		text-wrap: balance;
 	}
 
 	.title {
@@ -159,7 +166,7 @@
 
 	.meta {
 		color: #7f9cc9;
-		font: 600 0.66rem / 1.2 var(--font-display);
+		font: 600 0.66rem / 1.6 var(--font-display);
 		font-stretch: 125%;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
