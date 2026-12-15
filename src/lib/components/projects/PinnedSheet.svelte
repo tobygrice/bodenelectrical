@@ -3,7 +3,8 @@
 	stand, for when the shelves are stacked and there are more projects than
 	fit on them. It's taken down when clicked (see JobList.svelte), to pick
 	any of them from, on the shelves or not; while it's down, the nail's
-	left bare.
+	left bare. Across the room, the jobs that can be made out on it are the
+	last few, down to the very last: the ones the shelves run out before.
 
 	Laid out in its place's three rows (see Shelving.svelte), like a frame:
 	the clipboard, the plank (which the place draws), and a label lettered on
@@ -28,7 +29,7 @@
 <button class="pinned" type="button" aria-haspopup="dialog" onclick={onopen}>
 	<span class="wall">
 		<span class="hold">
-			<HungSheet {projects} {away} tilt={-2} bind:swing />
+			<HungSheet {projects} seen="last" {away} tilt={-2} bind:swing />
 		</span>
 	</span>
 	<span class="label">
@@ -64,24 +65,28 @@
 		outline: none;
 	}
 
-	/* Where a frame would stand: as tall as the frames along the shelf. */
+	/*
+	 * Where a frame would stand: as tall as the frames along the shelf, and
+	 * no taller, however tall the clipboard would like to be (`size`).
+	 */
 	.wall {
-		position: relative;
 		grid-row: 1;
 		align-self: stretch;
 		display: block;
 		width: 100%;
+		contain: size;
 	}
 
-	/* Hung a little above the frames' tops, clear of the plank. */
+	/*
+	 * Hung a little above the frames' tops, clear of the plank, and as wide
+	 * as a clipboard that tall would be: the same shape as the one on phones
+	 * (see SheetPreview.svelte), a real clipboard's.
+	 */
 	.hold {
-		position: absolute;
-		top: -1.25rem;
-		bottom: 0.6rem;
-		left: 50%;
 		display: block;
-		width: 64%;
-		translate: -50% 0;
+		height: calc(100% + 0.65rem);
+		aspect-ratio: 100 / 138.5;
+		margin: -1.25rem auto 0;
 	}
 
 	/* Lettered on the wall under the plank, like the frames' labels (see Frame.svelte). */

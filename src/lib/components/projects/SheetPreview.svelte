@@ -1,34 +1,49 @@
 <!--
 	The job sheet on its clipboard, as it looks from across the room: its
-	heading, and the first few jobs on it, too small to read from there but
-	looking the part. As wide as the box it's in (cqi, in here, is
-	hundredths of that), and its own shape, unless the box is stretched.
+	heading, and a few of the jobs on it (the first few, or the last few),
+	too small to read from there but looking the part. As wide as the box
+	it's in (cqi, in here, is hundredths of that), and its own shape, unless
+	the box is stretched.
 -->
+<script module lang="ts">
+	/** Which of the jobs can be made out on it: the first few, or the last few. */
+	export type Seen = 'first' | 'last';
+</script>
+
 <script lang="ts">
 	import type { Project } from '$lib/projects';
 	import Clipboard from './props/Clipboard.svelte';
 
 	interface Props {
 		projects: Project[];
+		seen?: Seen;
 		/** What's written on the sheet, to fade (see JobList.svelte). */
 		writing?: HTMLElement;
 	}
 
-	let { projects, writing = $bindable() }: Props = $props();
+	let { projects, seen = 'first', writing = $bindable() }: Props = $props();
 
 	/** How many of them can be made out on it. */
 	const SEEN = 6;
+
+	/** Where on the whole list they start (so they're numbered as they are on it). */
+	const start = $derived(seen === 'last' ? Math.max(projects.length - SEEN, 0) : 0);
+	const shown = $derived(projects.slice(start, start + SEEN));
+	/** How many figures the biggest number has. */
+	const figures = $derived(String(start + shown.length).length);
 </script>
 
 <Clipboard as="span">
-	<span class="sheet" bind:this={writing}>
+	<span class="sheet" class:last={seen === 'last'} class:tens={figures > 1} style:--figures={figures} bind:this={writing}>
 		<span class="heading">Job sheet</span>
-		{#each projects.slice(0, SEEN) as project, i (project.id)}
-			<span class="row">
-				<span class="no">{i + 1}</span>
-				<span class="job">{project.title}</span>
-			</span>
-		{/each}
+		<span class="rows">
+			{#each shown as project, i (project.id)}
+				<span class="row">
+					<span class="no">{start + i + 1}</span>
+					<span class="job">{project.title}</span>
+				</span>
+			{/each}
+		</span>
 	</span>
 </Clipboard>
 
@@ -53,7 +68,24 @@
 		text-transform: uppercase;
 	}
 
+	/*
+	 * Under the heading, as tall as they are, or as there's room for. Short
+	 * of room, the first few go off the bottom of the sheet; the last few,
+	 * off the top of it, so the last one's always there at the bottom.
+	 */
+	.rows {
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+
+	.last .rows {
+		justify-content: flex-end;
+	}
+
 	.row {
+		flex: none;
 		display: flex;
 		gap: 3cqi;
 		padding: 4cqi 0 2.4cqi;
@@ -67,6 +99,12 @@
 		width: 4cqi;
 		color: #8a93a3;
 		font-variant-numeric: tabular-nums;
+	}
+
+	/* Room for every figure in the biggest number, lined up on the right. */
+	.tens .no {
+		width: calc(var(--figures) * 1ch);
+		text-align: right;
 	}
 
 	.job {

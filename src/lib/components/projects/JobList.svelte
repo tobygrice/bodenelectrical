@@ -14,7 +14,7 @@
 	import site from '$content/site';
 	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
-	import SheetPreview from './SheetPreview.svelte';
+	import SheetPreview, { type Seen } from './SheetPreview.svelte';
 	import Clipboard from './props/Clipboard.svelte';
 
 	interface Props {
@@ -60,6 +60,8 @@
 	/** The clipboard, flying between the wall and here, and what's written on it. */
 	let flyer = $state<HTMLElement>();
 	let writing = $state<HTMLElement>();
+	/** Which jobs can be made out on it in the air: the same as on the clipboard it's flying from, or to. */
+	let flyerSeen = $state<Seen>('first');
 	/** While it's in the air, the one in hand is hidden under it. */
 	let flying = $state(false);
 
@@ -110,8 +112,13 @@
 		};
 	}
 
-	/** Whichever clipboard on the wall can be seen. */
-	const onWall = () => origins.map(placingOf).find((placing) => placing !== undefined);
+	/** Whichever clipboard on the wall can be seen, and which jobs can be made out on it (see HungSheet.svelte). */
+	function onWall(): { placing: Placing; seen: Seen } | undefined {
+		for (const origin of origins) {
+			const placing = placingOf(origin);
+			if (origin && placing) return { placing, seen: origin.dataset.seen === 'last' ? 'last' : 'first' };
+		}
+	}
 
 	let running: Animation[] = [];
 	/** Bumped by every take-down and put-back, so one that's been overtaken stops. */
@@ -142,7 +149,9 @@
 		if (!dialog) return;
 		const mine = ++turn;
 		// From the wall, or from wherever it's got to, if it's on its way back there.
-		const from = (flying && placingOf(flyer)) || onWall();
+		const wall = onWall();
+		const from = (flying && placingOf(flyer)) || wall?.placing;
+		if (wall) flyerSeen = wall.seen;
 		const scrimFrom = dialog.open && scrim ? getComputedStyle(scrim).opacity : '0';
 		stop();
 		if (!dialog.open) {
@@ -198,7 +207,9 @@
 		const mine = ++turn;
 		// From wherever it's got to, if it's still on its way here.
 		const from = (flying && placingOf(flyer)) || placingOf(held);
-		const to = superseded ? undefined : onWall();
+		const wall = superseded ? undefined : onWall();
+		const to = wall?.placing;
+		if (wall) flyerSeen = wall.seen;
 		const scrimFrom = scrim ? getComputedStyle(scrim).opacity : '1';
 		const heldFrom = held ? getComputedStyle(held).opacity : '1';
 		stop();
@@ -290,7 +301,7 @@
 
 	<!-- In the air: only seen while it flies. Under the one in hand, which comes clear over it. -->
 	<span class="flyer" bind:this={flyer} aria-hidden="true">
-		<SheetPreview {projects} bind:writing />
+		<SheetPreview {projects} seen={flyerSeen} bind:writing />
 	</span>
 
 	<div class="held" bind:this={held}>

@@ -8,10 +8,12 @@
 <script lang="ts">
 	import type { Project } from '$lib/projects';
 	import { HOLE_TOP } from './props/Clipboard.svelte';
-	import SheetPreview from './SheetPreview.svelte';
+	import SheetPreview, { type Seen } from './SheetPreview.svelte';
 
 	interface Props {
 		projects: Project[];
+		/** Which of the jobs can be made out on it. */
+		seen?: Seen;
 		/** Whether it's off its nail, being looked at. */
 		away: boolean;
 		/** How crooked it hangs (degrees). */
@@ -20,14 +22,17 @@
 		swing?: HTMLElement;
 	}
 
-	let { projects, away, tilt = -3, swing = $bindable() }: Props = $props();
+	let { projects, seen = 'first', away, tilt = -3, swing = $bindable() }: Props = $props();
 </script>
 
-<!-- Sizes in cqi, in here: hundredths of the clipboard's width. -->
+<!--
+	Sizes in cqi, in here: hundredths of the clipboard's width. Which jobs it
+	shows is marked on it, for the one taken down to show the same.
+-->
 <span class="hook" class:away style:--hole="{HOLE_TOP}cqi" style:--tilt="{tilt}deg" aria-hidden="true">
 	<span class="nail"></span>
-	<span class="swing" bind:this={swing}>
-		<SheetPreview {projects} />
+	<span class="swing" data-seen={seen} bind:this={swing}>
+		<SheetPreview {projects} {seen} />
 	</span>
 </span>
 
