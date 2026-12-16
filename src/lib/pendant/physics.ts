@@ -139,8 +139,11 @@ export class Pendant {
 		this.accumulator = 0;
 	}
 
-	/** Adapt to a resized viewport without jolting the bulb. */
-	setLayout(next: PendantLayout) {
+	/**
+	 * Adapt to a resized viewport without jolting the bulb. `gentle` hangs it
+	 * straight there, rather than let it settle, for reduced-motion users.
+	 */
+	setLayout(next: PendantLayout, gentle = false) {
 		const prev = this.layout;
 		const dx = next.anchorX - prev.anchorX;
 		const dy = next.anchorY - prev.anchorY;
@@ -155,7 +158,8 @@ export class Pendant {
 		// Small length changes (e.g. a mobile URL bar) settle naturally as the
 		// constraints re-solve; big ones would fling the bulb, so start afresh.
 		// Not once it's torn off, though: that would hang it back up.
-		if (!this.detached && Math.abs(next.cordLength / prev.cordLength - 1) > 0.2) this.reset(0);
+		const big = Math.abs(next.cordLength / prev.cordLength - 1) > 0.2;
+		if (!this.detached && (big || (gentle && !this.grabbing))) this.reset(0);
 	}
 
 	movePointer(x: number, y: number) {

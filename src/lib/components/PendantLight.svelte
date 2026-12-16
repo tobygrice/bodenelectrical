@@ -311,15 +311,13 @@
 			fixtureCanvas.height = Math.round(height * dpr);
 			lightCanvas.width = Math.ceil(width * LIGHT_SCALE);
 			lightCanvas.height = Math.ceil(height * LIGHT_SCALE);
-			pendant.setLayout(layoutFor(width, height));
+			pendant.setLayout(layoutFor(width, height), reducedMotion);
 			measure();
 			// Resizing wipes the canvases, so repaint straight away rather than flash.
 			dirty = true;
 			edgesStale = true;
 			render();
 			if (handedOver) placeDarkRoom();
-			// The bulb has to settle where it hangs now, if it had gone still (see frame()).
-			if (!begun) wake();
 			// Read the edges once it's all come to rest (see frame()), or now, if it has.
 			if (!running) sampleEdges(true);
 		}

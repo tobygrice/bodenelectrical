@@ -207,13 +207,29 @@ test('a still bulb moves with the window, with reduced motion', async t => {
 	const small = { width: 1280, height: 640 };
 	async function bulbAt(viewport, resized) {
 		const p = await newPage(t, { viewport, reducedMotion: 'reduce' });
+		// Keeps count of the animation frames asked for and still to come.
+		await p.addInitScript(() => {
+			const frames = window.frames = new Set();
+			const request = window.requestAnimationFrame.bind(window);
+			const cancel = window.cancelAnimationFrame.bind(window);
+			window.requestAnimationFrame = callback => {
+				const id = request(now => { frames.delete(id); callback(now); });
+				frames.add(id);
+				return id;
+			};
+			window.cancelAnimationFrame = id => { frames.delete(id); cancel(id); };
+		});
+		// Once it's warmed up and gone still, there are none: however long that takes, on a slow machine.
+		const still = height => p.waitForFunction(
+			height => document.querySelector('canvas.fixture').height === height && window.frames.size === 0,
+			height, { polling: 100, timeout: 60000 }
+		);
 		await p.goto(preview);
 		await p.waitForSelector('html[data-lights="off"]');
-		// Until it's warmed up and gone still.
-		await delay(6000);
+		await still(viewport.height);
 		if (resized) {
 			await p.setViewportSize(resized);
-			await delay(1500);
+			await still(resized.height);
 		}
 		// The bottom of the glass: the lowest thing drawn down the middle.
 		return p.evaluate(() => {
