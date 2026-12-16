@@ -1,9 +1,9 @@
 <!--
 	The job sheet on its clipboard (see SheetPreview.svelte), hung on a nail
-	in the wall, a little crooked. It sways when the pointer's over it, it's
-	ringed when whatever it's in has keyboard focus, and while it's taken
-	down (`away`), the nail's left bare. As wide as it's given, and as tall
-	as it is, or as it's given, if that's set.
+	in the wall, a little crooked. It sways when the pointer's anywhere on the
+	button it's in, its label included, it's ringed when that has keyboard
+	focus, and while it's taken down (`away`), the nail's left bare. As wide
+	as it's given, and as tall as it is, or as it's given, if that's set.
 -->
 <script lang="ts">
 	import type { Project } from '#lib/projects/index.ts';
@@ -80,7 +80,7 @@
 	}
 
 	@media (hover: hover) {
-		.hook:hover .swing {
+		:global(button:hover) .swing {
 			animation: sway 1.4s ease-in-out;
 		}
 	}
@@ -102,7 +102,7 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.hook:hover .swing {
+		:global(button:hover) .swing {
 			animation: none;
 		}
 	}
