@@ -383,14 +383,19 @@
 		backdrop-filter: blur(4px);
 	}
 
-	/* As tall as the list, or the window: then the list scrolls, under the heading. */
+	/*
+	 * As tall as the list, or the window, or a clipboard as wide as it is
+	 * (the same shape as the one on the wall: see PinnedSheet.svelte), if
+	 * that's shorter: then the list scrolls, under the heading.
+	 */
 	.held {
+		--wide: min(25rem, 100vw - 2 * var(--pad));
 		position: relative;
 		z-index: 1;
 		display: flex;
 		flex-direction: column;
 		width: min(25rem, 100%);
-		max-height: 100%;
+		max-height: min(100%, var(--wide) * 1.385);
 	}
 
 	/* Under the one in the air, while it flies. */
