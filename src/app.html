@@ -5,21 +5,22 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// Before anything's drawn: the lights are already on for anyone who's
-			// followed a link to a section further down. Otherwise they start off, and
-			// the page can't scroll until they're on (see src/lib/landing/waitForLights.ts).
-			// A refresh always starts over, in the dark at the
-			// top, so it drops the section from the address. Without the script,
-			// there's no lock.
-			(function () {
-				var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-				if (nav && nav.type === 'reload' && location.hash) {
-					history.replaceState(history.state, '', location.pathname + location.search);
-				}
-				// (#home is the landing itself: see SECTIONS in src/lib/sections.ts.)
-				var on = location.hash.length > 1 && location.hash !== '#home';
-				document.documentElement.dataset.lights = on ? 'on' : 'off';
-			})();
+			// The home page opens behind its load screen (see LoadScreen.svelte),
+			// until it's known whether there's a bulb to show. If that takes too
+			// long, or the rest of the script never comes, it's shown lit instead.
+			if (location.pathname === '/') {
+				const { dataset } = document.documentElement;
+				dataset.lights = 'waiting';
+				setTimeout(() => {
+					if (dataset.lights === 'waiting') delete dataset.lights;
+				}, 5000);
+			}
+			// Drop the section before the browser follows it on refresh. Leave
+			// new links and Back/Forward alone.
+			if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+				history.scrollRestoration = 'manual';
+				if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+			}
 		</script>
 		%sveltekit.head%
 	</head>

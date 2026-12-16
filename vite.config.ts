@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { enhancedImages } from '@sveltejs/enhanced-img';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, runnerImport, type Plugin } from 'vite';
 
 /** Cloudflare Turnstile, which the quote form loads (see src/lib/quote/turnstile.ts). */
 const TURNSTILE = 'https://challenges.cloudflare.com';
@@ -20,8 +21,44 @@ function appScript(): `sha256-${string}` {
 	return `sha256-${createHash('sha256').update(scripts[0][1]).digest('base64')}`;
 }
 
+/**
+ * Stops the build if there's a photo in a project's folder that its
+ * project.ts doesn't list, so one that hasn't been approved can't end up on
+ * the site by being left there (everything in the folders goes in the build:
+ * see src/lib/projects). It goes first, before any copies of it are made.
+ */
+function checkProjectPhotos(): Plugin {
+	return {
+		name: 'check-project-photos',
+		apply: 'build',
+		async buildStart() {
+			const { module } = await runnerImport<typeof import('./src/lib/projects/entries')>(
+				resolve('src/lib/projects/entries.ts'),
+				{ resolve: { alias: { $lib: resolve('src/lib') } } }
+			);
+			const listed = new Set(
+				Object.entries(module.entries).flatMap(([path, entry]) =>
+					// (One with mistakes in it is dealt with in src/lib/projects.)
+					(entry?.photos ?? []).map(({ file }) => `${posix.dirname(path)}/${file}`)
+				)
+			);
+			const unlisted = globSync('src/content/projects/[^_]*/*')
+				.map((path) => '/' + path.replaceAll('\\', '/'))
+				.filter((path) => /\.(jpe?g|png|webp|avif)$/i.test(path) && !listed.has(path));
+			if (unlisted.length > 0) {
+				this.error(
+					`Unlisted project photos. List them in their project.ts, or move them out of src:\n${unlisted.join('\n')}`
+				);
+			}
+		}
+	};
+}
+
 export default defineConfig({
+	// The licences of everything in what browsers are sent, fonts and all, served beside it.
+	build: { license: { fileName: 'third-party-notices.txt' } },
 	plugins: [
+		checkProjectPhotos(),
 		// Resizes and compresses photos (the projects') at build time: see src/lib/projects.
 		enhancedImages(),
 		sveltekit({
@@ -36,9 +73,7 @@ export default defineConfig({
 				$content: 'src/content'
 			},
 
-			// The styles go in the page itself, rather than in files it has to wait
-			// for before it can show anything. (It's all one page, so nothing's lost
-			// by not caching them apart.)
+			// Inline each page's styles so its first render doesn't wait on a stylesheet.
 			inlineStyleThreshold: Infinity,
 
 			// Built for Cloudflare Workers: the page and its files, served as they are,

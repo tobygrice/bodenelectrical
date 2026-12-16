@@ -34,8 +34,6 @@ const BUSINESS = `${HOME}#business`;
 /**
  * The business, in schema.org's terms (see
  * https://developers.google.com/search/docs/appearance/structured-data/local-business).
- * Where it works and when are here rather than in src/content, as they have
- * to be in exactly these forms.
  */
 export const STRUCTURED_DATA = {
 	'@context': 'https://schema.org',
@@ -53,21 +51,20 @@ export const STRUCTURED_DATA = {
 			// No street address: it comes to you, anywhere around Adelaide.
 			address: {
 				'@type': 'PostalAddress',
-				addressLocality: 'Adelaide',
+				addressLocality: site.city,
 				addressRegion: 'SA',
 				addressCountry: 'AU'
 			},
 			areaServed: {
 				'@type': 'City',
-				name: 'Adelaide',
-				sameAs: 'https://en.wikipedia.org/wiki/Adelaide'
+				name: site.city,
+				sameAs: `https://en.wikipedia.org/wiki/${encodeURIComponent(site.city)}`
 			},
-			// Around the clock, every day.
 			openingHoursSpecification: {
 				'@type': 'OpeningHoursSpecification',
 				dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-				opens: '00:00',
-				closes: '23:59'
+				opens: site.opens,
+				closes: site.closes
 			},
 			identifier: [
 				{ '@type': 'PropertyValue', propertyID: "Electrical contractor's licence", value: site.licence },

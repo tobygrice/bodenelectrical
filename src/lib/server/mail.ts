@@ -2,9 +2,9 @@
  * Sending email: the one place the site talks to an email service.
  *
  * NOT CONNECTED YET. Until it is, `sendEmail` sends nothing and says so: in
- * development the quote endpoint prints what would have been sent and carries
- * on as if it had (so the form can be tried out); on the live site it tells
- * the customer it didn't send, and to call instead.
+ * development the form says it was only a preview (and the server logs a
+ * reference and how many photos, but nobody's details); on the live site it
+ * tells the customer to call instead.
  *
  * To connect it:
  * 1. Sign up with an email service that has an HTTP API (Resend or Postmark,
@@ -33,7 +33,7 @@ export const QUOTE_TO = site.email;
  * Who they come from: an address on the domain the email service is set up
  * for (see step 1). Replying goes to the customer instead (see `replyTo`).
  */
-export const QUOTE_FROM = `${site.name} website <www@bodenelectrical.com.au>`;
+export const QUOTE_FROM = `${site.name} website <www@${site.website}>`;
 
 export interface Attachment {
 	filename: string;
@@ -55,6 +55,7 @@ export interface Email {
 export type SendResult =
 	| { sent: true }
 	| { sent: false; reason: 'not-connected' }
+	/** `detail` goes in the log, so just the service's status or error code: its messages can quote the email back. */
 	| { sent: false; reason: 'failed'; detail: string };
 
 /** Sends an email. See the steps at the top of this file. */

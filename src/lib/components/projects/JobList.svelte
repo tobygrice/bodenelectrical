@@ -14,6 +14,7 @@
 	import site from '$content/site';
 	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
+	import { dialogAnimations } from './animations';
 	import SheetPreview, { type Seen } from './SheetPreview.svelte';
 	import Clipboard from './props/Clipboard.svelte';
 
@@ -120,24 +121,7 @@
 		}
 	}
 
-	let running: Animation[] = [];
-	/** Bumped by every take-down and put-back, so one that's been overtaken stops. */
-	let turn = 0;
-
-	function animate(element: Element | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
-		if (!element) return Promise.resolve();
-		const animation = element.animate(keyframes, options);
-		running.push(animation);
-		return animation.finished.then(
-			() => {},
-			() => {}
-		);
-	}
-
-	function stop() {
-		for (const animation of running) animation.cancel();
-		running = [];
-	}
+	const { animate, begin, stop } = dialogAnimations();
 
 	const travel = { duration: FLY_TIME, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' };
 
@@ -147,7 +131,7 @@
 	 */
 	async function takeDown() {
 		if (!dialog) return;
-		const mine = ++turn;
+		const current = begin();
 		// From the wall, or from wherever it's got to, if it's on its way back there.
 		const wall = onWall();
 		const from = (flying && placingOf(flyer)) || wall?.placing;
@@ -177,7 +161,7 @@
 					{ duration: still ? 200 : 420, easing: travel.easing }
 				)
 			]);
-			if (mine === turn) stop();
+			if (current()) stop();
 			return;
 		}
 
@@ -187,9 +171,9 @@
 			animate(writing, [{ opacity: 1 }, { opacity: 0 }], { duration: FLY_TIME * 0.6, fill: 'forwards' }),
 			animate(scrim, [{ opacity: scrimFrom }, { opacity: 1 }], { duration: FLY_TIME })
 		]);
-		if (mine !== turn) return;
+		if (!current()) return;
 		await animate(held, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' });
-		if (mine !== turn) return;
+		if (!current()) return;
 		flying = false;
 		stop();
 	}
@@ -199,12 +183,14 @@
 	 * `superseded`, faded where it is, under the project taken down over it.
 	 */
 	async function putBack() {
+		const current = begin();
 		if (!dialog?.open) {
 			// Already shut by the browser itself (see oncancel, below): just back on its nail.
-			away = false;
+			stop();
+			flying = away = false;
+			onback?.();
 			return;
 		}
-		const mine = ++turn;
 		// From wherever it's got to, if it's still on its way here.
 		const from = (flying && placingOf(flyer)) || placingOf(held);
 		const wall = superseded ? undefined : onWall();
@@ -245,10 +231,11 @@
 				animate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], { duration: FLY_TIME, fill: 'forwards' })
 			]);
 		}
-		if (mine !== turn) return;
+		if (!current()) return;
 		// Back on its nail, under the one in the air as it lands; then gone.
 		away = false;
 		await tick();
+		if (!current() || !dialog) return;
 		dialog.close();
 		stop();
 		flying = false;

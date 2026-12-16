@@ -6,6 +6,7 @@ import type { Picture } from '@sveltejs/enhanced-img';
 import { formatMonth, paragraphs } from '$lib/format';
 // (Project files import defineProject from ./define, never from here: this imports them.)
 import type { ProjectEntry } from './define';
+import { entries } from './entries';
 
 export interface Photo {
 	/** In a few sizes and formats, for <enhanced:img>: browsers pick the one that suits. */
@@ -26,12 +27,6 @@ export interface Project {
 	/** The first is the cover: the one on the shelf. */
 	photos: [Photo, ...Photo[]];
 }
-
-/** Every project.ts, but for folders starting with _, like _template. */
-const entries = import.meta.glob<ProjectEntry>(
-	['/src/content/projects/*/project.ts', '!/src/content/projects/_*/**'],
-	{ eager: true, import: 'default' }
-);
 
 /*
  * The photos beside them, each resized to fit a frame on the shelf (640px

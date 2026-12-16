@@ -25,10 +25,11 @@
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
-	import { pushState, replaceState } from '$app/navigation';
+	import { beforeNavigate, pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
+	import { arrival } from '$lib/arrival';
 	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
 	import Frame from './Frame.svelte';
 	import JobList from './JobList.svelte';
@@ -46,7 +47,7 @@
 	const covers: Record<string, HTMLElement | undefined> = $state({});
 	/** The project that's off the shelf, from taking it down until it's back. */
 	let away = $state<string>();
-	const open = $derived(projects.find((project) => project.id === page.state.project));
+	const taken = $derived(projects.find((project) => project.id === page.state.project));
 
 	/** From how many projects the job sheet's hung up (on phones), for going straight to one. */
 	const LISTED_FROM = 6;
@@ -55,6 +56,8 @@
 	let sheetAway = $state(false);
 	/** Settles once the job sheet's back on its nail, while one picked off it waits. */
 	let sheetBack: (() => void) | undefined;
+	/** While one picked off the job sheet's on its way to being taken down (on phones): stops it. */
+	let selection = $state<AbortController>();
 	/** The job sheet on the wall: on phones, under the shelf; and on the last of the stacked shelves. */
 	let phoneSheet = $state<HTMLElement>();
 	let pinnedSheet = $state<HTMLElement>();
@@ -65,6 +68,32 @@
 	 * then, so it can't.
 	 */
 	let refocus: HTMLElement | undefined;
+
+	function cancelSelection() {
+		selection?.abort();
+		selection = undefined;
+		sheetBack = undefined;
+	}
+
+	// Going anywhere else stops it. (Back and Forward between this page's own steps don't count as navigating.)
+	beforeNavigate(cancelSelection);
+	onMount(() => {
+		window.addEventListener('popstate', cancelSelection);
+		window.addEventListener('hashchange', cancelSelection);
+		return () => {
+			cancelSelection();
+			window.removeEventListener('popstate', cancelSelection);
+			window.removeEventListener('hashchange', cancelSelection);
+		};
+	});
+
+	/** Takes a project, or the job sheet, down off the wall. */
+	function open(state: App.PageState) {
+		// Instead of one that was on its way, if there is one, in the same step: or Back would bring the job sheet out again.
+		const step = selection ? replaceState : pushState;
+		cancelSelection();
+		step('', state);
+	}
 
 	/**
 	 * Picked off the job sheet. On phones, the sheet goes back up, the shelf
@@ -79,12 +108,16 @@
 			return;
 		}
 
-		const back = new Promise<void>((resolve) => {
+		// The job sheet keeps its step in the history until then, so Back on the way calls it off, and Forward brings the sheet back.
+		const controller = new AbortController();
+		const { signal } = controller;
+		const current = () => !signal.aborted && page.state.jobs;
+		selection = controller;
+		await new Promise<void>((resolve) => {
 			sheetBack = resolve;
-			setTimeout(resolve, 600);
+			signal.addEventListener('abort', () => resolve(), { once: true });
 		});
-		replaceState('', {});
-		await back;
+		if (!current()) return;
 		sheetBack = undefined;
 
 		const photo = covers[id];
@@ -93,14 +126,15 @@
 			block: 'nearest',
 			inline: 'center'
 		});
-		await settled();
-		// So it's what has focus again once it's put back.
+		await settled(signal);
+		if (!current()) return;
 		photo?.closest('button')?.focus({ preventScroll: true });
 		replaceState('', { project: id });
+		cancelSelection();
 	}
 
 	/** Once whatever's scrolling has stopped: nothing's moved for a moment (or it's been too long). */
-	function settled(): Promise<void> {
+	function settled(signal: AbortSignal): Promise<void> {
 		return new Promise((resolve) => {
 			let quiet = setTimeout(done, 150);
 			const most = setTimeout(done, 1500);
@@ -112,8 +146,10 @@
 				clearTimeout(quiet);
 				clearTimeout(most);
 				removeEventListener('scroll', moved, true);
+				signal.removeEventListener('abort', done);
 				resolve();
 			}
+			signal.addEventListener('abort', done, { once: true });
 			addEventListener('scroll', moved, { capture: true, passive: true });
 		});
 	}
@@ -180,8 +216,8 @@
 	 * router's running, which it isn't, quite, as the page mounts.
 	 */
 	onMount(() => {
-		const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-		if (arrival?.type !== 'reload' && arrival?.type !== 'back_forward') return;
+		const how = arrival();
+		if (how !== 'reload' && how !== 'back_forward') return;
 		const timer = setTimeout(() => replaceState(location.href, {}));
 		return () => clearTimeout(timer);
 	});
@@ -194,7 +230,7 @@
 				<Frame
 					{project}
 					away={away === project.id}
-					onopen={() => pushState('', { project: project.id })}
+					onopen={() => open({ project: project.id })}
 					bind:cover={covers[project.id]}
 				/>
 				<span class="plank" aria-hidden="true"></span>
@@ -216,7 +252,7 @@
 				<PinnedSheet
 					{projects}
 					away={sheetAway}
-					onopen={() => pushState('', { jobs: true })}
+					onopen={() => open({ jobs: true })}
 					bind:swing={pinnedSheet}
 				/>
 				<span class="plank" aria-hidden="true"></span>
@@ -240,7 +276,7 @@
 			<JobSheet
 				{projects}
 				away={sheetAway}
-				onopen={() => pushState('', { jobs: true })}
+				onopen={() => open({ jobs: true })}
 				bind:swing={phoneSheet}
 			/>
 		</div>
@@ -248,7 +284,7 @@
 </div>
 
 <Viewer
-	project={open}
+	project={taken}
 	origins={covers}
 	bind:away
 	onclose={() => history.back()}
@@ -261,7 +297,7 @@
 {#if listed || pinnable}
 	<JobList
 		{projects}
-		open={!!page.state.jobs}
+		open={!!page.state.jobs && !selection}
 		origins={[phoneSheet, pinnedSheet]}
 		superseded={!!page.state.project}
 		bind:away={sheetAway}

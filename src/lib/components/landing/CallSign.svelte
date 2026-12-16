@@ -81,7 +81,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.7em;
-		color: #3d86f5;
+		color: #59a7ff;
 		/* Each kept inside the logo's side of the room (see Landing.svelte): this runs to about 24.5em, */
 		font-size: min(clamp(0.7rem, 0.58rem + 0.3vw, 0.95rem), var(--brand-room, 100vw) / 25);
 		font-weight: 600;

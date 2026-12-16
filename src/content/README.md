@@ -15,7 +15,9 @@ need to touch anything outside it.
 Each section's `label` is its name, wherever it's shown: on the menu shelf
 at the top of the page, and over the section's heading.
 
-Requests from the free quote form are emailed to the address in `site.ts`.
+The demo form does not deliver email. Use fictional details and sample photos.
+The planned destination is the address in `site.ts`. Check the footer privacy policy
+against the final delivery arrangements before publishing.
 
 ## How the site shows up in Google
 
@@ -53,8 +55,11 @@ heading: `Local electricians who turn up, sort it out and leave it tidy.`,
 1. **Copy a project's folder** in `projects/` (or `projects/_template`) and
    rename the copy. Use lowercase words joined with dashes, like
    `kitchen-rewire`. The name has to be different from every other folder.
-2. **Put the photos in it**, and delete the ones that came with the copy.
-   JPG, PNG and WebP all work, straight off your phone at full size; they're
+2. **Add only approved copies** and remove the photos that came with the copy.
+   Check for faces, addresses and paperwork, crop as needed and strip metadata
+   before committing. Keep originals and permission records outside this repo.
+   List every photo in `project.ts`. The build rejects unlisted photos, including
+   ones in active folders without a project file. JPG, PNG and WebP work and are
    resized and compressed automatically. (On an iPhone, set Camera >
    Formats to *Most Compatible* so photos save as JPG rather than HEIC.)
 3. **Open `project.ts`** in the new folder and fill it in:
@@ -97,7 +102,9 @@ at a time, they're all on it, and a clipboard hangs under it once there
 are six or more, listing them all so visitors can go straight to one.
 
 **To remove a project**, delete its folder. **To hide one** without deleting
-it, put an underscore at the start of its folder's name: `_kitchen-rewire`.
+it, prefix its folder with an underscore, for example `_kitchen-rewire`.
+That only hides it from the site build. Anyone with repository access may
+still see the files and their history.
 
 ## Checking your changes
 
@@ -109,5 +116,10 @@ until it's fixed, so a mistake can't take it down.
 
 ## The sample projects
 
-The three projects here to begin with are examples, using free (CC0) photos
-from Wikimedia Commons. Replace them with real jobs and delete their folders.
+All 12 initial jobs are demo examples. Some reuse the same photos. Replace
+them before the public launch. The original notes describe sample images as
+Wikimedia Commons CC0, but don't identify each source.
+
+For each real photo, keep a private record of its filename, author, source URL
+or original, licence, permitted use, approval date and any restrictions.
+Confirm permission to show the location, people and branding in the picture.

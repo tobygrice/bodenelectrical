@@ -6,8 +6,9 @@
  * only kinds of photo are let through (not SVGs, which can hold scripts), and
  * each is named afresh: photo-1.jpg, photo-2.png.
  *
- * With the script running, the form only ever sends JPEGs (see
- * $lib/quote/photos). Without it, phones send what they took.
+ * The form only ever sends fresh JPEG copies (see $lib/quote/photos), without
+ * the location and the like that phones save in photos. Nothing here checks
+ * that: anything sent straight to the endpoint is passed on as it came.
  */
 
 /** A photo, checked over, as it's attached to the email. */

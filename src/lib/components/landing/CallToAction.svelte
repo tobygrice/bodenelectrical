@@ -32,7 +32,7 @@
 	let button = $state<HTMLButtonElement>();
 
 	/** Where the landing lines up in one column, and the pair's docked (see Landing.svelte). */
-	const ONE_COLUMN = '(orientation: portrait), (max-width: 49rem) and (min-height: 34rem)';
+	const ONE_COLUMN = '(orientation: portrait), (max-width: 49rem)';
 	const inOneColumn = () => matchMedia(ONE_COLUMN).matches;
 
 	/*
@@ -295,7 +295,7 @@
 	 * the column (`--column`, in app.css), and gives way to the pair. Their
 	 * lettering grows with it, up to a point. (`away` is never set here.)
 	 */
-	@media (orientation: portrait), (max-width: 49rem) and (min-height: 34rem) {
+	@media (orientation: portrait), (max-width: 49rem) {
 		.start {
 			justify-self: stretch;
 			padding-inline: 1em;
@@ -380,6 +380,13 @@
 
 		.working .pair a + a {
 			transition-delay: calc(var(--swap-at) + 0.42s), calc(var(--swap-at) + 0.42s), 0s, 0s;
+		}
+	}
+
+	/* Let the buttons scroll away instead of covering fields on short screens. */
+	@media (max-width: 49rem) and (max-height: 34rem) {
+		.pair {
+			position: static;
 		}
 	}
 

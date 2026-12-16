@@ -125,7 +125,6 @@ export function waitForLights({ room, isHeld, getToWork }: Options): () => void 
 	window.addEventListener('click', onClick, true);
 	window.addEventListener('focusin', onFocusIn);
 	window.addEventListener('scroll', onScroll, { passive: true });
-	onScroll();
 
 	return () => {
 		window.removeEventListener('wheel', onWheel);

@@ -8,6 +8,7 @@
 	import { fade } from 'svelte/transition';
 	import { prefersReducedMotion } from '$lib/motion';
 	import type { Project } from '$lib/projects';
+	import { dialogAnimations } from './animations';
 	import { FRAME_SIZES, STAGE_SIZES, THUMB_SIZES } from './sizes';
 
 	interface Props {
@@ -103,37 +104,20 @@
 		};
 	}
 
-	let running: Animation[] = [];
-	/** Bumped by every take-down and put-back, so one that's been overtaken stops. */
-	let turn = 0;
-
-	function animate(element: Element | undefined, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
-		if (!element) return Promise.resolve();
-		const animation = element.animate(keyframes, options);
-		running.push(animation);
-		return animation.finished.then(
-			() => {},
-			() => {}
-		);
-	}
-
-	function stop() {
-		for (const animation of running) animation.cancel();
-		running = [];
-	}
+	const { animate, begin, stop } = dialogAnimations();
 
 	const travel = { duration: FLY_TIME, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' };
 
 	async function takeDown(next: Project) {
-		if (shown?.id === next.id && dialog?.open) return;
-		const mine = ++turn;
+		asked = false;
+		const current = begin();
 		stop();
 		shown = next;
 		index = 0;
 		flying = true;
 		const from = inSight(origins[next.id]);
 		await tick();
-		if (mine !== turn || !dialog) return;
+		if (!current() || !dialog) return;
 		if (!dialog.open) dialog.showModal();
 		away = next.id;
 
@@ -163,16 +147,24 @@
 				{ duration: 380, delay: 140, easing: 'ease-out', fill: 'backwards' }
 			)
 		]);
+		if (!current()) return;
 		// Lands, then hands over to the big photo once it's ready.
 		await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, 1200))]);
-		if (mine !== turn) return;
+		if (!current()) return;
 		flying = false;
 		stop();
 	}
 
 	async function putBack() {
-		if (!shown || !dialog?.open) return;
-		const mine = ++turn;
+		const current = begin();
+		if (!shown) return;
+		if (!dialog?.open) {
+			stop();
+			away = shown = undefined;
+			flying = false;
+			onback?.();
+			return;
+		}
 		// From wherever it's got to, if it's still on its way.
 		const midAir = flying && flyer ? boxOf(flyer) : undefined;
 		const scrimFrom = scrim ? getComputedStyle(scrim).opacity : '1';
@@ -203,10 +195,11 @@
 				)
 			]);
 		}
-		if (mine !== turn) return;
+		if (!current()) return;
 		// Back in its frame, under the cover as it lands; then gone.
 		away = undefined;
 		await tick();
+		if (!current() || !dialog) return;
 		dialog.close();
 		stop();
 		flying = false;
@@ -225,9 +218,20 @@
 		else if (e.key === 'ArrowLeft') go(-1);
 	}
 
+	/**
+	 * Whether it's been asked to go back, this time it's down: once's enough,
+	 * or a second go at it would go back past the page (see JobList.svelte).
+	 */
+	let asked = false;
+	function close() {
+		if (!project || asked) return;
+		asked = true;
+		onclose();
+	}
+
 	/** A click on the dimmed page around it. */
 	function onclick(e: MouseEvent) {
-		if (e.target === dialog || e.target === scrim) onclose();
+		if (e.target === dialog || e.target === scrim) close();
 	}
 
 	/** Flicking through with a finger: as well as the buttons and arrow keys, not instead. */
@@ -264,7 +268,7 @@
 	oncancel={(e) => {
 		// Escape: put back with the rest, through the browser's history.
 		e.preventDefault();
-		onclose();
+		close();
 	}}
 	{onclick}
 	{onkeydown}
@@ -274,7 +278,7 @@
 	{#if shown && photo}
 		<article class="panel" bind:this={panel}>
 			<!-- First, so it's where focus starts. -->
-			<button class="close" type="button" aria-label="Close" onclick={onclose}>
+			<button class="close" type="button" aria-label="Close" onclick={close}>
 				<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" /></svg>
 			</button>
 

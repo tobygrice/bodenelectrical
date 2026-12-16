@@ -56,7 +56,8 @@
 		const ratio = Math.min(devicePixelRatio || 1, 2);
 		canvas.width = Math.round(width * ratio);
 		canvas.height = Math.round(height * ratio);
-		const ctx = canvas.getContext('2d')!;
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return;
 		ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 		const random = seeded(1886);
 
@@ -229,7 +230,7 @@
 <div class="floor" bind:this={floor} data-surface="#0b0f1a">
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>
 	<div class="small-print">
-		<p>&copy; {year} {site.name}</p>
+		<p>&copy; {year} {site.name} &nbsp;·&nbsp; <a href="/privacy">Privacy policy</a></p>
 		<p>
 			<!-- Held to the credit's last word, so it can't start the link's line instead. -->
 			{site.credit}<span aria-hidden="true" style:visibility={linkInline ? null : 'hidden'} {@attach trackWrap}>&nbsp;|</span>

@@ -7,7 +7,7 @@
  *
  * NOT SET UP YET on the live site. In development it uses Cloudflare's test
  * keys, which always pass, so the form can be tried out. On the live site,
- * until it's set up, the form tells customers it didn't send, and to call.
+ * until it's set up, the form sends nothing, and tells customers to call.
  *
  * To set it up:
  * 1. In Cloudflare's dashboard, under Turnstile, add a widget: Managed mode,
@@ -31,9 +31,9 @@ const MAX_TOKEN_LENGTH = 2048;
 
 export type Verdict =
 	| { person: true }
-	/** No token, or one that's no good: from a script, or (if there's none) a browser without JavaScript. */
+	/** No token, or one that's no good: it's from a script, most likely. */
 	| { person: false; reason: 'no-token' | 'rejected' }
-	/** Couldn't be checked: Turnstile isn't set up, or Cloudflare didn't answer. */
+	/** Couldn't be checked: Turnstile isn't set up, or Cloudflare didn't answer. `detail` is for the log. */
 	| { person: false; reason: 'not-checked'; detail: string };
 
 interface Outcome {

@@ -9,7 +9,7 @@ export default {
 	/** The phone number, written the way it should look on the page. */
 	phone: `08 8269 1886`,
 
-	/** The email address, on the switchboard at the foot of the page. Requests from the quote form are sent here too. */
+	/** The email address, on the switchboard at the foot of the page. The planned destination for the quote form. */
 	email: `james@bodenelectrical.com.au`,
 
 	/** The electrical contractor's licence number, on the switchboard at the foot of the page. */
@@ -17,6 +17,13 @@ export default {
 
 	/** The Australian Business Number, on the switchboard at the foot of the page. */
 	abn: `88 541 907 301`,
+
+	/** For search engines: the city it works in, as Wikipedia has it. */
+	city: `Adelaide`,
+
+	/** And when it's open, every day, in 24-hour time: `07:30` to `17:00`, say. (All day is `00:00` to `23:59`.) */
+	opens: `00:00`,
+	closes: `23:59`,
 
 	/** The line above the phone number, on the landing. */
 	callToAction: `Call for a free quote`,

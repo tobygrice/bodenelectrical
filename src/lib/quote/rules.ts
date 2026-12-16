@@ -15,11 +15,19 @@ export const MAX_PHOTOS = 6;
  */
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
+/** Filled in faster than this (ms), it might be a bot: people take longer to type their name. */
+const MIN_FILL_TIME = 3000;
+
 /**
- * Anything filled in faster than this (ms) is a bot: people take longer to
- * type their name.
+ * Whether to ask if it's really meant to be sent: it was filled in all at
+ * once (`elapsed`, ms), or something's in the box people can't see
+ * (`website`). That could be a bot, but a browser's autofill can do both, so
+ * it's not turned away: Turnstile's what keeps bots out.
  */
-export const MIN_FILL_TIME = 3000;
+export function needsConfirmation(data: FormData): boolean {
+	const fast = data.has('elapsed') && !(Number(data.get('elapsed')) >= MIN_FILL_TIME);
+	return data.get('confirmed') !== 'yes' && (!!data.get('website') || fast);
+}
 
 /**
  * The form field the Turnstile check's answer goes in (see
@@ -106,7 +114,7 @@ export function readFields(data: FormData): QuoteFields {
 			.replace(/\r\n?/g, '\n')
 			.replace(UNSEEN, '')
 			.trim();
-		// A line break has no business in a one-line box (or the email's subject, made from them).
+		// A line break has no business in a one-line box.
 		fields[name] = RULES[name].multiline ? value : value.replace(/\s+/g, ' ');
 	}
 	return fields;

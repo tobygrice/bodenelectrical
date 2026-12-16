@@ -18,9 +18,9 @@ export async function checkLimit(platform: App.Platform | undefined, ip: string)
 	try {
 		const { success } = await limiter.limit({ key: sender(ip) });
 		return success ? 'ok' : 'too-many';
-	} catch (error) {
+	} catch {
 		// Better to let a request through, now and then, than to turn customers away.
-		console.error('[quote] Rate limit not checked:', error);
+		console.error('[quote] Rate limit not checked');
 		return 'ok';
 	}
 }

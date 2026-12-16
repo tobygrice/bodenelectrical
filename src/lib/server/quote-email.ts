@@ -17,7 +17,7 @@ interface Row {
 	href?: string;
 }
 
-export function quoteEmail(fields: QuoteFields, photos: Photo[]): Email {
+export function quoteEmail(fields: QuoteFields, photos: Photo[], reference: string): Email {
 	const rows: Row[] = [
 		{ label: 'Name', value: fields.name },
 		{ label: 'Phone', value: fields.phone, href: telLink(fields.phone) },
@@ -67,7 +67,7 @@ ${rows
 		from: QUOTE_FROM,
 		to: QUOTE_TO,
 		replyTo: fields.email || undefined,
-		subject: `Quote request: ${fields.name}, ${fields.suburb}`,
+		subject: `Quote request ${reference}`,
 		text,
 		html,
 		// Named and typed by what they are, never by what the sender said (see photos.ts).

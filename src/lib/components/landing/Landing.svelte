@@ -342,12 +342,8 @@
 	 * down past the logo (see the cord length in PendantLight.svelte). The
 	 * form's just below. On bigger screens, it all grows a little. (The
 	 * column's width is `--column`, in app.css.)
-	 *
-	 * Not on a short screen, though, like a phone on its side: there's no
-	 * room for all that, and the bulb, in one screen (and before the lights
-	 * are on, the page can't scroll), so it keeps the two sides.
 	 */
-	@media (orientation: portrait), (max-width: 49rem) and (min-height: 34rem) {
+	@media (orientation: portrait), (max-width: 49rem) {
 		.room {
 			display: block;
 			padding: 0;
@@ -408,9 +404,22 @@
 			margin: clamp(1.5rem, 5vh, 3rem) auto 0;
 		}
 
-		/* Just off the first screen here: straight to it, as the form has it itself (see QuoteForm.svelte). */
+		/* Leave the heading clear of the fixed light fixture. */
 		.quote > :global(*) {
-			scroll-margin-top: var(--edge);
+			scroll-margin-top: max(3.5rem, var(--edge));
+		}
+	}
+
+	/* Keep the start button within reach on short landscape screens. */
+	@media (max-width: 49rem) and (max-height: 34rem) {
+		.screen {
+			--gap: 0.8rem;
+			padding-block: 0 max(0.5rem, env(safe-area-inset-bottom));
+		}
+
+		.logo {
+			margin-top: 2.5rem;
+			width: clamp(6.5rem, 35vh, 10rem);
 		}
 	}
 

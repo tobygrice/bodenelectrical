@@ -10,9 +10,16 @@
 	import Seo from '$lib/components/Seo.svelte';
 	import Footer from '$lib/components/footer/Footer.svelte';
 	import Landing from '$lib/components/landing/Landing.svelte';
+	import LoadScreen from '$lib/components/landing/LoadScreen.svelte';
 	import About from '$lib/components/sections/About.svelte';
 	import Work from '$lib/components/sections/Work.svelte';
 	import { waitForLights } from '$lib/landing/waitForLights';
+	import { onScreenTimeout } from '$lib/motion';
+	import { mains } from '$lib/pendant/mains.svelte';
+	import { SECTIONS } from '$lib/sections';
+
+	/** How long (ms) the work lights get to strike, once they're asked to, before the page goes on without them. */
+	const STRIKE_PATIENCE = 4000;
 
 	let room = $state<HTMLElement>();
 	let brand = $state<HTMLElement>();
@@ -30,34 +37,72 @@
 	let working = $state(false);
 
 	/*
-	 * `data-lights` on the root is set before anything's drawn, by the script
-	 * in app.html: "on" if the lights are already on (linked to further down
-	 * the page), "off" while the page waits for them.
+	 * The lights start on for anyone who's seen the page lit already (it took
+	 * too long to load, so the load screen's gone; or they've been to the
+	 * privacy policy and back), as it'd be odd for it to go dark on them. And
+	 * for anyone going straight to somewhere further down it, or coming back
+	 * to it from another site. (Not after a refresh, which starts over: see
+	 * app.html and +layout.svelte.)
 	 */
-	const startLit = browser && document.documentElement.dataset.lights === 'on';
+	const startLit =
+		browser &&
+		(document.documentElement.dataset.lights !== 'waiting' ||
+			scrollY > 0 ||
+			(location.hash.length > 1 && location.hash !== `#${SECTIONS.home}`));
+
+	/** Whether the bulb and the lights can be drawn. Without them, it's an ordinary page, lit throughout. */
+	let available = $state(true);
+	let destroyed = false;
+	let stopWaiting: (() => void) | undefined;
 	let unlocking: Promise<void> | undefined;
 
-	/** Lights on, then let the page scroll, once the work lights strike. */
+	/**
+	 * `data-lights` on the root says how things stand. It's "waiting" from the
+	 * start, behind the load screen, until this is called (see app.html). Then
+	 * "off" holds the page on the landing, in the dark (see app.css, and
+	 * waitForLights); "on", it's lit by the work lights. If they can't be
+	 * drawn it isn't there at all, so nothing's held, or hidden in the dark.
+	 */
+	function ready(drawn: boolean) {
+		available = drawn;
+		working ||= startLit || !drawn;
+		if (drawn) document.documentElement.dataset.lights = working ? 'on' : 'off';
+		else delete document.documentElement.dataset.lights;
+	}
+
+	/** Lights on, then let the page scroll, once the work lights strike (or if they don't). */
 	function getToWork(): Promise<void> {
-		if (!unlocking) {
-			working = true;
-			unlocking = (pendant?.lightsOn() ?? Promise.resolve()).then(() => {
-				document.documentElement.dataset.lights = 'on';
+		if (unlocking) return unlocking;
+		if (working) return Promise.resolve();
+		working = true;
+		unlocking = new Promise((resolve) => {
+			stopWaiting = onScreenTimeout(() => {
+				ready(false);
+				resolve();
+			}, STRIKE_PATIENCE);
+			pendant?.lightsOn().then(() => {
+				stopWaiting?.();
+				// (Taken off the page, it lets go of whoever's waiting, too.)
+				if (available && !destroyed) ready(true);
+				resolve();
 			});
-		}
+		});
 		return unlocking;
 	}
 
 	onMount(() => {
-		if (startLit) {
-			working = true;
-			unlocking = Promise.resolve();
-		}
-		return waitForLights({
+		const stop = waitForLights({
 			room: () => room,
 			isHeld: () => pendant?.isHeld() ?? false,
 			getToWork
 		});
+		return () => {
+			destroyed = true;
+			stopWaiting?.();
+			stop();
+			delete document.documentElement.dataset.lights;
+			mains.live = true;
+		};
 	});
 </script>
 
@@ -65,9 +110,10 @@
 
 <svelte:head>
 	<meta name="theme-color" content="#00112e" />
-	<!-- Without the script there's no bulb, so leave the lights on. -->
-	<noscript><style>.light-map, .bar-tint { display: none; }</style></noscript>
 </svelte:head>
+
+<!-- First, so it's there before anything it covers, however slowly the page comes in. -->
+<LoadScreen />
 
 <Landing {working} onstart={getToWork} bind:room bind:brand bind:shelf bind:callSign bind:cta />
 
@@ -82,7 +128,9 @@
 	Over everything, fixed to the window: the bulb, then the work lights,
 	and the light they cast on whatever's on screen.
 -->
-<PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} lit={startLit} />
+{#if available}
+	<PendantLight bind:this={pendant} target={brand} {casters} hangOver={shelf} lit={startLit} onready={ready} />
+{/if}
 
 <div class="grain" aria-hidden="true"></div>
 

@@ -30,30 +30,21 @@ body {
 	--font-body: 'Inter Variable', system-ui, sans-serif;
 }
 
-/*
- * `data-lights` is set before anything's drawn, by the script in app.html.
- * Until the lights are on, the landing is all there is: see waitForLights.
- * (Without the script there's no `data-lights` at all, and the page is lit:
- * components treat anything but "off" as on.)
- */
+/* Held on the landing until the lights are on, while there's a bulb to wait with (or might be): see +page.svelte. */
+html[data-lights='waiting'],
 html[data-lights='off'] {
 	overflow: hidden;
 }
 
 /*
- * Where the landing lines up in one column, windows taller than they're wide
- * (phones and tablets held upright, among others) or narrow ones that aren't
- * too short, are `(orientation: portrait), (max-width: 49rem) and
- * (min-height: 34rem)` throughout (see Landing.svelte).
- *
- * There, the pair of buttons under the shelf (see CallToAction.svelte)
- * stays docked at the foot of the window as the page scrolls, so whatever
+ * In one column (see Landing.svelte), the buttons under the shelf
+ * stay docked at the foot of the window as the page scrolls, so whatever
  * scrolls up to it (the floor's small print, anything tabbed to) keeps clear.
  */
-@media (orientation: portrait), (max-width: 49rem) and (min-height: 34rem) {
+@media (orientation: portrait), (max-width: 49rem) {
 	:root {
 		/* The column: the shelf, and the buttons under it. */
-		--column: min(100vw - 2 * var(--edge), 50vh, clamp(26rem, 38vh, 32rem));
+		--column: min(100vw - 2 * var(--edge), max(17rem, 50vh), clamp(26rem, 38vh, 32rem));
 		/* The buttons' lettering. They're 3.4 times as tall as it, with their borders. */
 		--dock-type: clamp(0.8rem, (var(--column) - 0.75rem) / 27, 1rem);
 		/* How far up from the foot of the window they sit, clear of a phone's home indicator. */
@@ -61,6 +52,13 @@ html[data-lights='off'] {
 		/* All the room they take up there. */
 		--dock: calc(3.4 * var(--dock-type) + 4px + var(--dock-inset));
 		scroll-padding-bottom: var(--dock);
+	}
+}
+
+/* On short screens they aren't docked (see CallToAction.svelte), so there's nothing to keep clear of. */
+@media (max-width: 49rem) and (max-height: 34rem) {
+	:root {
+		--dock: 0px;
 	}
 }
 

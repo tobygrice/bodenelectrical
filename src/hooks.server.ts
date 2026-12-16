@@ -7,8 +7,7 @@ import type { Handle } from '@sveltejs/kit';
 
 const HEADERS: Record<string, string> = {
 	// No other site can show these in a frame. (Pages SvelteKit renders get
-	// the rest of their policy from `csp`, in vite.config.ts; the quote
-	// endpoint's page sets its own.)
+	// the rest of their policy from `csp`, in vite.config.ts.)
 	'x-frame-options': 'DENY',
 	'x-content-type-options': 'nosniff',
 	'referrer-policy': 'strict-origin-when-cross-origin',

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { prefersReducedMotion } from '$lib/motion';
+	import { onScreenTimeout, prefersReducedMotion } from '$lib/motion';
 	import { Filament } from '$lib/pendant/filament';
 	import { mains } from '$lib/pendant/mains.svelte';
 	import { clamp } from '$lib/pendant/maths';
@@ -62,9 +62,11 @@
 		hangOver?: HTMLElement;
 		/** Start with the work lights already on and the bulb gone, as if `lightsOn()` ran long ago. */
 		lit?: boolean;
+		/** Told `true` once it's all drawn; or `false`, if it can't be (there's no canvas, or no animation frames come). */
+		onready: (ready: boolean) => void;
 	}
 
-	let { target, casters = [], hangOver, lit = false }: Props = $props();
+	let { target, casters = [], hangOver, lit = false, onready }: Props = $props();
 
 	let start: (() => Promise<void>) | undefined;
 	let held: (() => boolean) | undefined;
@@ -107,6 +109,10 @@
 	const DROP_DELAY = 0.35;
 	/** The least room (px) the bulb needs either side to hang in a gap. */
 	const BULB_ROOM = 12;
+	/** The shortest the cord gets (px). */
+	const MIN_CORD = 90;
+	/** How long (ms) to wait for the first animation frame before giving up on them. */
+	const FRAME_PATIENCE = 4000;
 
 	type BulbCursor = '' | 'grab' | 'grabbing';
 
@@ -120,7 +126,10 @@
 	onMount(() => {
 		const lightCtx = lightCanvas.getContext('2d', { alpha: false });
 		const fixtureCtx = fixtureCanvas.getContext('2d');
-		if (!lightCtx || !fixtureCtx) return;
+		if (!lightCtx || !fixtureCtx) {
+			onready(false);
+			return;
+		}
 
 		const startLit = lit;
 		const reducedMotion = prefersReducedMotion();
@@ -261,7 +270,7 @@
 			const bulbOffset = BULB.glassCentre * r;
 			/** From the end of the cord to the bottom of the glass. */
 			const bulbLength = bulbOffset + r;
-			let cordLength = clamp(h * 0.4, 90, 560);
+			let cordLength = clamp(h * 0.4, MIN_CORD, 560);
 			const clearance = clamp(h * 0.04, 20, 48);
 			const others = [hangOver, ...casters]
 				.flatMap((el) => (el ? [boxOf(el)] : []))
@@ -279,11 +288,13 @@
 			} else {
 				for (const box of others) cordLength = Math.min(cordLength, box.top - clearance - bulbLength);
 			}
-			cordLength = Math.max(90, cordLength);
+			// On a short single-column screen the gap between logo and shelf
+			// can be smaller than the bulb. Hang it alongside the logo instead.
+			const beside = aim && underCord(aim, w) && cordLength < MIN_CORD;
 			return {
-				anchorX: w / 2,
+				anchorX: beside ? aim.left / 2 : w / 2,
 				anchorY: 0,
-				cordLength,
+				cordLength: Math.max(MIN_CORD, cordLength),
 				bulbRadius: r,
 				bulbOffset,
 				socketRadius: BULB.socketHalfWidth * r,
@@ -307,6 +318,8 @@
 			edgesStale = true;
 			render();
 			if (handedOver) placeDarkRoom();
+			// The bulb has to settle where it hangs now, if it had gone still (see frame()).
+			if (!begun) wake();
 			// Read the edges once it's all come to rest (see frame()), or now, if it has.
 			if (!running) sampleEdges(true);
 		}
@@ -452,7 +465,11 @@
 		}
 
 		let last = performance.now();
-		let raf = requestAnimationFrame(frame);
+		const stopWaiting = onScreenTimeout(() => onready(false), FRAME_PATIENCE);
+		let raf = requestAnimationFrame((now) => {
+			stopWaiting();
+			frame(now);
+		});
 		/** Whether the scene's animating: it stops once everything's still. */
 		let running = true;
 
@@ -505,6 +522,13 @@
 
 			render();
 
+			// With reduced motion the bulb doesn't flicker, so once it's warm and hanging still, there's nothing to draw.
+			const still = !pendant.isGrabbing && pendant.speed < 0.2;
+			if (reducedMotion && !begun && still && filament.temperature > 0.9999) {
+				cancelAnimationFrame(raf);
+				running = false;
+			}
+
 			// Lights on (or out again), panels still and the bulb gone: from here it's a static page.
 			const steady = overhead.settled || (tripped && overhead.out);
 			if (steady && panels.settled && (pendant.gone || reducedMotion || removed)) {
@@ -531,6 +555,7 @@
 				: new Promise<void>((resolve) => waiting.push(resolve));
 			if (begun) return struckNow;
 			begun = true;
+			wake();
 			// Hands off the bulb: it's going.
 			if (pendant.isGrabbing) pendant.endGrab();
 			pendant.clearPointer();
@@ -718,6 +743,7 @@
 			if (!pendant.hitTest(x, y, slop)) return;
 			e.preventDefault();
 			pendant.startGrab(x, y);
+			wake();
 			setCursor('grabbing');
 		}
 
@@ -794,6 +820,7 @@
 			filament.switchOn();
 		}
 		resize();
+		onready(true);
 		// The web font can nudge the layout as it arrives, so measure again once it has.
 		let destroyed = false;
 		document.fonts?.ready.then(() => {
@@ -801,6 +828,7 @@
 		});
 
 		return () => {
+			stopWaiting();
 			cancelAnimationFrame(raf);
 			window.removeEventListener('resize', resize);
 			window.removeEventListener('scroll', onScroll);
@@ -847,6 +875,12 @@
 <div class="bar-tint bottom" bind:this={barBottom} aria-hidden="true"></div>
 
 <style>
+	/* Until it's drawn (or without JavaScript, for good), the page shows as it is, lit: see +page.svelte. */
+	:global(html:not([data-lights])) canvas,
+	:global(html:not([data-lights])) .bar-tint {
+		visibility: hidden;
+	}
+
 	.fixture {
 		z-index: 2;
 	}
@@ -913,7 +947,7 @@
 	.light-map {
 		z-index: 1;
 		mix-blend-mode: multiply;
-		/* Lights off until the script takes over, so the page never flashes lit. */
+		/* The dark, unlit room, for a moment without the light map (as the window changes size, say). */
 		background: rgb(10 11 15);
 	}
 </style>

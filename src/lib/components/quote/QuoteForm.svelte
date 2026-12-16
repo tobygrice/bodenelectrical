@@ -4,11 +4,10 @@
 	/api/quote (see src/routes/api/quote) to be emailed on. The words are in
 	src/content/quote.ts.
 
-	With the script running it checks itself as it goes, shrinks the photos
-	before sending them (see $lib/quote/photos), checks it's a person sending
-	it (see $lib/quote/turnstile), and sends without leaving the page. Without
-	it, it's an ordinary form that posts itself, but it can't be sent: the
-	server turns away anything that hasn't been through that check.
+	It checks itself as it goes, shrinks the photos before sending them (see
+	$lib/quote/photos), and checks it's a person sending it (see
+	$lib/quote/turnstile). All that needs JavaScript, so until it's running
+	there are just the phone number and email address instead.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
@@ -23,15 +22,22 @@
 		FIELDS,
 		isRequired,
 		MAX_PHOTOS,
+		needsConfirmation,
 		readFields,
 		TURNSTILE_FIELD,
 		type FieldName,
 		type FieldProblems
 	} from '$lib/quote/rules';
-	import { personCheck, type PersonCheck } from '$lib/quote/turnstile';
+	import { personCheck, verificationAvailable, type PersonCheck } from '$lib/quote/turnstile';
 	import { headingId, SECTIONS } from '$lib/sections';
 
 	const id = $props.id();
+
+	/** How long (ms) sending can take: long enough for a full set of photos over a slow phone connection. */
+	const SEND_PATIENCE = 120_000;
+
+	/** What the server says back, if it's the server that answered (see src/routes/api/quote). */
+	type Answer = { ok?: boolean; reference?: string; preview?: boolean } | null;
 
 	interface Picked {
 		file: File;
@@ -41,7 +47,13 @@
 
 	let form = $state<HTMLFormElement>();
 	let thanks = $state<HTMLElement>();
-	let status = $state<'editing' | 'sending' | 'sent' | 'failed'>('editing');
+	let status = $state<'editing' | 'confirm' | 'checking' | 'sending' | 'sent' | 'failed' | 'preview'>('editing');
+	const busy = $derived(status === 'checking' || status === 'sending');
+	/** What to say went wrong, once it's `failed`. */
+	let failure = $state('');
+	/** The request, while it's being sent. */
+	let request: AbortController | undefined;
+	let destroyed = false;
 	let problems = $state<FieldProblems>({});
 	let photos = $state<Picked[]>([]);
 	let photoProblem = $state<string>();
@@ -49,7 +61,7 @@
 	let shrinking = $state(0);
 	/** Whether the script's running (see above). */
 	let enhanced = $state(false);
-	/** When it was ready to fill in: bots fill everything in at once (see MIN_FILL_TIME). */
+	/** When it was ready to fill in (see needsConfirmation). */
 	let readyAt = 0;
 	/** Where Turnstile goes, if it has to ask the person something. */
 	let checkBox = $state<HTMLElement>();
@@ -72,7 +84,16 @@
 	onMount(() => {
 		enhanced = true;
 		readyAt = Date.now();
+		// The browser's already gone to it, if it was linked to, but it was shorter then.
+		const align = requestAnimationFrame(() => {
+			if (location.hash === `#${SECTIONS.quote}`) {
+				document.getElementById(SECTIONS.quote)?.scrollIntoView({ behavior: 'instant' });
+			}
+		});
 		return () => {
+			cancelAnimationFrame(align);
+			destroyed = true;
+			request?.abort();
 			for (const photo of photos) URL.revokeObjectURL(photo.url);
 			check?.remove();
 		};
@@ -83,7 +104,7 @@
 	 * start on it: it's usually done before they've finished typing.
 	 */
 	function startCheck() {
-		if (!check && checkBox) check = personCheck(checkBox, () => (asking = true));
+		if (verificationAvailable && !check && checkBox) check = personCheck(checkBox, () => (asking = true));
 	}
 
 	const fieldId = (name: FieldName) => `${id}-${name}`;
@@ -95,6 +116,7 @@
 			id: fieldId(name),
 			name,
 			required: isRequired(name),
+			disabled: busy,
 			'aria-invalid': problems[name] ? ('true' as const) : undefined,
 			'aria-describedby': problems[name] ? problemId(name) : undefined,
 			oninput: () => recheck(name)
@@ -123,6 +145,7 @@
 		for (const file of taking) {
 			try {
 				const small = await shrink(file);
+				if (destroyed) return;
 				photos.push({ file: small, url: URL.createObjectURL(small) });
 			} catch {
 				photoProblem = `“${file.name}” couldn't be opened. Try a JPG or PNG instead.`;
@@ -145,7 +168,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!form || status === 'sending' || shrinking) return;
+		if (!form || busy || shrinking) return;
 		const data = new FormData(form);
 		problems = checkFields(readFields(data));
 		const first = FIELDS.find((name) => problems[name]);
@@ -156,38 +179,66 @@
 		}
 		photoProblem = checkPhotos(photos.map((photo) => photo.file));
 		if (photoProblem) return;
+		if (!verificationAvailable) return fail(quote.unavailable);
 
 		// The shrunk copies, not whatever was last picked.
 		data.delete('photos');
-		for (const photo of photos) data.append('photos', photo.file);
+		photos.forEach(({ file }, i) => data.append('photos', file, `photo-${i + 1}.jpg`));
 		data.set('elapsed', String(Date.now() - readyAt));
+		if (status === 'confirm') data.set('confirmed', 'yes');
+		if (needsConfirmation(data)) {
+			status = 'confirm';
+			return;
+		}
+		// Confirmed, or empty. Anything in it was put there by the browser, so it's nobody's business here.
+		data.delete('website');
 
-		status = 'sending';
-		// Without it the server won't send, but it'll say why, so it's still sent.
-		startCheck();
-		const token = await check?.token();
-		if (token) data.set(TURNSTILE_FIELD, token);
+		status = 'checking';
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
+			startCheck();
+			const token = await check?.token();
+			if (destroyed) return;
+			if (!token) return fail(quote.unchecked);
+			data.set(TURNSTILE_FIELD, token);
+
+			status = 'sending';
+			request = new AbortController();
+			timer = setTimeout(() => request?.abort(), SEND_PATIENCE);
 			const response = await fetch(form.action, {
 				method: 'POST',
 				body: data,
+				signal: request.signal,
 				headers: { accept: 'application/json' }
 			});
-			status = response.ok ? 'sent' : 'failed';
+			const answer: Answer = await response.json().catch(() => null);
+			if (response.status === 409) status = 'confirm';
+			else if (!response.ok) fail(quote.failed);
+			else if (answer?.preview) status = 'preview';
+			// It's only sent if it comes with a receipt.
+			else if (answer?.ok && answer.reference) status = 'sent';
+			else fail(quote.uncertain);
 		} catch {
-			status = 'failed';
-		}
-		if (status === 'sent') {
+			fail(quote.uncertain);
+		} finally {
+			clearTimeout(timer);
+			request = undefined;
+			// Its answer's been used: trying again takes a fresh one.
 			check?.remove();
 			check = undefined;
+			asking = false;
+		}
+		if (status === 'sent' && !destroyed) {
 			for (const photo of photos) URL.revokeObjectURL(photo.url);
 			photos = [];
 			await tick();
 			thanks?.focus();
-		} else {
-			// Its answer's been used: a fresh one for trying again.
-			check?.reset();
 		}
+	}
+
+	function fail(message: string) {
+		failure = message;
+		status = 'failed';
 	}
 </script>
 
@@ -204,7 +255,7 @@
 <section class="panel" id={SECTIONS.quote} aria-labelledby={headingId(SECTIONS.quote)}>
 	<div class="head">
 		<h2 class="plate" id={headingId(SECTIONS.quote)} tabindex="-1">{quote.heading}</h2>
-		{#if status !== 'sent'}
+		{#if enhanced && status !== 'sent'}
 			<p class="intro">{quote.intro} {@render phoneLink()}.</p>
 		{/if}
 	</div>
@@ -218,12 +269,14 @@
 			<h3>{quote.thanksHeading}</h3>
 			<p>{quote.thanks} {@render phoneLink()}.</p>
 		</div>
+	{:else if !enhanced}
+		<p class="intro">For a quote, call {@render phoneLink()} or <a href="mailto:{site.email}">{site.email}</a>.</p>
 	{:else}
 		<form
 			action="/api/quote"
 			method="post"
 			enctype="multipart/form-data"
-			novalidate={enhanced}
+			novalidate
 			onsubmit={submit}
 			onfocusin={startCheck}
 			bind:this={form}
@@ -249,7 +302,7 @@
 					{#each photos as photo, i (photo.url)}
 						<li class="print" style:--tilt="{TILTS[i % TILTS.length]}deg">
 							<img src={photo.url} alt="Photo {i + 1}" />
-							<button class="remove" type="button" aria-label="Remove photo {i + 1}" onclick={() => removePhoto(i)}>
+							<button class="remove" disabled={busy} type="button" aria-label="Remove photo {i + 1}" onclick={() => removePhoto(i)}>
 								<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2 2 8" /></svg>
 							</button>
 						</li>
@@ -265,15 +318,23 @@
 			{/if}
 
 			{#if status === 'failed'}
-				<p class="failed" role="alert">{quote.failed} {@render phoneLink()}.</p>
+				<p class="failed" role="alert">
+					{failure} {@render phoneLink()} or <a href="mailto:{site.email}">email us</a>.
+				</p>
+			{:else if status === 'confirm'}
+				<p class="notice" role="status">{quote.confirm}</p>
+			{:else if status === 'preview'}
+				<!-- In development only, until email's connected. -->
+				<p class="notice" role="status">Demo complete. No email was sent.</p>
+			{:else if status === 'checking'}
+				<p class="notice" role="status">
+					{quote.checking} <button type="button" onclick={() => check?.remove()}>Cancel</button>
+				</p>
 			{/if}
-
-			<!-- Only without JavaScript (see the end of the styles). -->
-			<p class="needs-script">{quote.needsScript} {@render phoneLink()}.</p>
 
 			<div class="check" class:asking bind:this={checkBox}></div>
 
-			<!-- For bots: hidden from people, who leave it empty. -->
+			<!-- For bots: hidden from people, who leave it empty (see needsConfirmation). -->
 			<div class="trap" aria-hidden="true">
 				<label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
 			</div>
@@ -291,6 +352,7 @@
 						<input
 							class="visually-hidden"
 							type="file"
+							disabled={busy}
 							name="photos"
 							accept="image/*"
 							multiple
@@ -298,8 +360,8 @@
 						/>
 					</label>
 				{/if}
-				<button class="send" type="submit" disabled={status === 'sending' || shrinking > 0}>
-					{status === 'sending' ? 'Sending…' : quote.send}
+				<button class="send" type="submit" disabled={busy || shrinking > 0}>
+					{busy ? 'Sending…' : status === 'confirm' ? quote.confirmButton : quote.send}
 					<svg class="arrow" viewBox="0 0 16 12" aria-hidden="true">
 						<path d="M1 6h13M9.5 1.5 14 6l-4.5 4.5" />
 					</svg>
@@ -385,7 +447,7 @@
 
 	.intro {
 		margin: 0;
-		color: #9db3da;
+		color: #b0c5eb;
 		font-size: 0.9rem;
 		text-wrap: pretty;
 	}
@@ -422,7 +484,7 @@
 	.field label {
 		display: block;
 		margin-bottom: clamp(0.3rem, 0.8vh, 0.45rem);
-		color: #9db3da;
+		color: #b0c5eb;
 		font: 600 0.66rem / 1 var(--font-display);
 		font-stretch: 125%;
 		letter-spacing: 0.16em;
@@ -430,7 +492,7 @@
 	}
 
 	.optional {
-		color: #6680ad;
+		color: #a9bee3;
 		letter-spacing: 0.08em;
 		text-transform: none;
 	}
@@ -462,7 +524,7 @@
 	}
 
 	textarea::placeholder {
-		color: #5d7097;
+		color: #b3c6e6;
 	}
 
 	input:not([type='file']):focus,
@@ -538,8 +600,8 @@
 		right: -0.45rem;
 		display: grid;
 		place-items: center;
-		width: 1.4rem;
-		height: 1.4rem;
+		width: 1.6rem;
+		height: 1.6rem;
 		padding: 0;
 		border: 1px solid rgb(255 255 255 / 0.3);
 		border-radius: 50%;
@@ -557,20 +619,27 @@
 		stroke-linecap: round;
 	}
 
-	/*
-	 * Without JavaScript the form can't be sent, so it says so. (There's no
-	 * data-lights without it: see app.css.)
-	 */
-	.needs-script {
-		display: none;
-		margin: 1rem 0 0;
-		color: #9db3da;
+	.notice {
+		margin: 0.65rem 0;
+		color: #b6c8e7;
 		font-size: 0.8rem;
 		line-height: 1.4;
 	}
 
-	:global(html:not([data-lights])) .needs-script {
-		display: block;
+	.intro a,
+	.failed a,
+	.notice button {
+		color: #eef2f8;
+		overflow-wrap: anywhere;
+	}
+
+	.notice button {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 
 	/* Turnstile, when it has to ask something: it takes the form's width. */
@@ -600,7 +669,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.6em;
-		height: clamp(2.6rem, 6.5vh, 3rem);
+		min-height: clamp(2.75rem, 6.5vh, 3rem);
 		margin: 0;
 		border-radius: 0.5rem;
 		font: 600 0.78rem / 1 var(--font-display);
@@ -676,6 +745,10 @@
 	@container (max-width: 19rem) {
 		.actions {
 			flex-direction: column;
+		}
+
+		.send {
+			flex: none;
 		}
 	}
 

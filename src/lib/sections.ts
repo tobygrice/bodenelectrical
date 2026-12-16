@@ -3,7 +3,7 @@
  * Their names, as shown on the page, are in src/content.
  */
 export const SECTIONS = {
-	/** The landing, at the top. (The script in app.html knows this one too.) */
+	/** The landing, at the top. */
 	home: 'home',
 	/** The free quote form, on the landing. */
 	quote: 'quote',
