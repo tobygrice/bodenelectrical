@@ -4,9 +4,9 @@
 	already were), timed from `--swap-at`, set by Landing.svelte.
 -->
 <script lang="ts">
-	import site from '$content/site';
-	import Handset from '$lib/components/Handset.svelte';
-	import { telLink } from '$lib/format';
+	import site from '#content/site.ts';
+	import Handset from '#lib/components/Handset.svelte';
+	import { telLink } from '#lib/format.ts';
 
 	interface Props {
 		/** Whether the lights are coming on (or are on). */

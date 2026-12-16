@@ -33,8 +33,7 @@ function checkProjectPhotos(): Plugin {
 		apply: 'build',
 		async buildStart() {
 			const { module } = await runnerImport<typeof import('./src/lib/projects/entries')>(
-				resolve('src/lib/projects/entries.ts'),
-				{ resolve: { alias: { $lib: resolve('src/lib') } } }
+				resolve('src/lib/projects/entries.ts')
 			);
 			const listed = new Set(
 				Object.entries(module.entries).flatMap(([path, entry]) =>
@@ -68,16 +67,11 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// The site's words and projects, kept apart from the code: see src/content/README.md.
-			alias: {
-				$content: 'src/content'
-			},
-
 			// Inline each page's styles so its first render doesn't wait on a stylesheet.
 			inlineStyleThreshold: Infinity,
 
 			// Built for Cloudflare Workers: the page and its files, served as they are,
-			// and a Worker for the quote endpoint. Its settings are in wrangler.jsonc.
+			// and a Worker for the quote endpoint. Its settings are in cloudflare.config.ts.
 			adapter: adapter(),
 
 			/*

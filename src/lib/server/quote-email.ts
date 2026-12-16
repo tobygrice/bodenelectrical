@@ -3,9 +3,9 @@
  * out to read at a glance on a phone, with their photos attached. Replying
  * to it goes straight to the customer, if they gave an email address.
  */
-import site from '$content/site';
-import { telLink } from '$lib/format';
-import type { QuoteFields } from '$lib/quote/rules';
+import site from '#content/site.ts';
+import { telLink } from '#lib/format.ts';
+import type { QuoteFields } from '#lib/quote/rules.ts';
 import { escapeHtml } from './html';
 import { QUOTE_FROM, QUOTE_TO, type Email } from './mail';
 import type { Photo } from './photos';
@@ -77,7 +77,7 @@ ${rows
 
 /**
  * A link that starts an email to an address (one that's passed EMAIL, in
- * $lib/quote/rules). Anything in it that a mail app could read as more than
+ * #lib/quote/rules). Anything in it that a mail app could read as more than
  * the address (a ? starting a subject or a copy to someone else, say) is
  * encoded, so it can't.
  */

@@ -2,7 +2,7 @@
  * The list of the site's pages, for search engines (and for Google Search
  * Console, to submit). Built once, with the site, as a plain file.
  */
-import { absolute, HOME } from '$lib/seo';
+import { absolute, HOME } from '#lib/seo.ts';
 
 export const prerender = true;
 

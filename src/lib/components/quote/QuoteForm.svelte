@@ -5,17 +5,17 @@
 	src/content/quote.ts.
 
 	It checks itself as it goes, shrinks the photos before sending them (see
-	$lib/quote/photos), and checks it's a person sending it (see
-	$lib/quote/turnstile). All that needs JavaScript, so until it's running
+	#lib/quote/photos), and checks it's a person sending it (see
+	#lib/quote/turnstile). All that needs JavaScript, so until it's running
 	there are just the phone number and email address instead.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
-	import quote from '$content/quote';
-	import site from '$content/site';
-	import { telLink } from '$lib/format';
-	import { shrink } from '$lib/quote/photos';
+	import quote from '#content/quote.ts';
+	import site from '#content/site.ts';
+	import { telLink } from '#lib/format.ts';
+	import { shrink } from '#lib/quote/photos.ts';
 	import {
 		checkFields,
 		checkPhotos,
@@ -27,9 +27,9 @@
 		TURNSTILE_FIELD,
 		type FieldName,
 		type FieldProblems
-	} from '$lib/quote/rules';
-	import { personCheck, verificationAvailable, type PersonCheck } from '$lib/quote/turnstile';
-	import { headingId, SECTIONS } from '$lib/sections';
+	} from '#lib/quote/rules.ts';
+	import { personCheck, verificationAvailable, type PersonCheck } from '#lib/quote/turnstile.ts';
+	import { headingId, SECTIONS } from '#lib/sections.ts';
 
 	const id = $props.id();
 

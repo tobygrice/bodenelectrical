@@ -6,7 +6,7 @@
 	as it is, or as it's given, if that's set.
 -->
 <script lang="ts">
-	import type { Project } from '$lib/projects';
+	import type { Project } from '#lib/projects/index.ts';
 	import { HOLE_TOP } from './props/Clipboard.svelte';
 	import SheetPreview, { type Seen } from './SheetPreview.svelte';
 

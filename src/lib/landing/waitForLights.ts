@@ -4,7 +4,7 @@
  * the shelf, the cue, tabbing past the landing. Then links further down the
  * page glide there.
  */
-import { prefersReducedMotion } from '$lib/motion';
+import { prefersReducedMotion } from '#lib/motion.ts';
 
 /** Keys that would scroll down the page. (Space too, without Shift.) */
 const SCROLL_KEYS = ['ArrowDown', 'PageDown', 'End'];

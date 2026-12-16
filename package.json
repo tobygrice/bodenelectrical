@@ -4,10 +4,14 @@
 	"license": "SEE LICENSE IN LICENSE",
 	"version": "0.0.1",
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*",
+		"#content/*": "./src/content/*"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"preview": "wrangler dev",
+		"preview": "vite preview",
 		"prepare": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -15,16 +19,16 @@
 		"test:browser": "node --test tests/browser.mjs"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-cloudflare": "^7.2.10",
+		"@sveltejs/adapter-cloudflare": "^10.0.1",
 		"@sveltejs/enhanced-img": "^1.0.1",
-		"@sveltejs/kit": "^2.70.4",
-		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"@sveltejs/kit": "^3.5.3",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"cf": "^1.1.0",
 		"playwright-core": "^1.66.0",
-		"svelte": "^5.56.1",
-		"svelte-check": "^4.6.0",
+		"svelte": "^5.61.1",
+		"svelte-check": "^4.8.1",
 		"typescript": "^6.0.3",
-		"vite": "^8.0.16",
-		"wrangler": "^4.173.1"
+		"vite": "^8.4.4"
 	},
 	"dependencies": {
 		"@fontsource-variable/archivo": "^5.3.1",

@@ -9,8 +9,8 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import site from '$content/site';
-	import { panelLayout } from '$lib/pendant/render';
+	import site from '#content/site.ts';
+	import { panelLayout } from '#lib/pendant/render.ts';
 
 	interface Props {
 		/** The menu shelf and the logo, which the work lights are arranged around (see panelLayout). */

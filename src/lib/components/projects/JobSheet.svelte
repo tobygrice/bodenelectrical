@@ -6,7 +6,7 @@
 	nail's left bare.
 -->
 <script lang="ts">
-	import type { Project } from '$lib/projects';
+	import type { Project } from '#lib/projects/index.ts';
 	import HungSheet from './HungSheet.svelte';
 
 	interface Props {

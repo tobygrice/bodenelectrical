@@ -22,7 +22,7 @@ async function start(script, args, url) {
 
 before(async () => {
 	browser = await chromium.launch({ channel: 'chrome' });
-	await start('wrangler/bin/wrangler.js', ['dev', '--local', '--port', '8795'], preview);
+	await start('vite/bin/vite.js', ['preview', '--host', '127.0.0.1', '--port', '8795', '--strictPort'], preview);
 });
 
 after(async () => {

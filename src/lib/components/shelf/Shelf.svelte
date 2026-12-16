@@ -5,10 +5,10 @@
 	to fix it straight to the wall instead.
 -->
 <script lang="ts">
-	import about from '$content/about';
-	import contact from '$content/contact';
-	import work from '$content/work';
-	import { SECTIONS } from '$lib/sections';
+	import about from '#content/about.ts';
+	import contact from '#content/contact.ts';
+	import work from '#content/work.ts';
+	import { SECTIONS } from '#lib/sections.ts';
 	import Photo from './Photo.svelte';
 	import Telephone from './Telephone.svelte';
 	import Toolbox from './Toolbox.svelte';

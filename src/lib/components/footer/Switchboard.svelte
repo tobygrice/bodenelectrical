@@ -7,14 +7,14 @@
 	does, for people to find out: it trips the work lights out, and back on.
 -->
 <script lang="ts">
-	import contact from '$content/contact';
-	import quote from '$content/quote';
-	import site from '$content/site';
-	import Logo from '$lib/components/Logo.svelte';
-	import { telLink } from '$lib/format';
-	import { mains } from '$lib/pendant/mains.svelte';
-	import { goToQuote } from '$lib/quote/navigate';
-	import { headingId, SECTIONS } from '$lib/sections';
+	import contact from '#content/contact.ts';
+	import quote from '#content/quote.ts';
+	import site from '#content/site.ts';
+	import Logo from '#lib/components/Logo.svelte';
+	import { telLink } from '#lib/format.ts';
+	import { mains } from '#lib/pendant/mains.svelte.ts';
+	import { goToQuote } from '#lib/quote/navigate.ts';
+	import { headingId, SECTIONS } from '#lib/sections.ts';
 
 	/** Straight into the form's first box, ready to type. */
 	function startQuote(event: MouseEvent) {

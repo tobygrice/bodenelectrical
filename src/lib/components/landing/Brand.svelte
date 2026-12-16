@@ -3,8 +3,8 @@
 	beneath. It fills the width it's given.
 -->
 <script lang="ts">
-	import site from '$content/site';
-	import Logo from '$lib/components/Logo.svelte';
+	import site from '#content/site.ts';
+	import Logo from '#lib/components/Logo.svelte';
 
 	interface Props {
 		/** The heading itself, for the bulb to hang over and to cast its shadow. */

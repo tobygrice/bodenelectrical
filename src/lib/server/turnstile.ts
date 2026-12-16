@@ -1,7 +1,7 @@
 /*
  * Checking a quote request was sent by a person, not a script, with
  * Cloudflare Turnstile. The form gets a token from Turnstile in the browser
- * (see $lib/quote/turnstile), usually without the customer seeing a thing,
+ * (see #lib/quote/turnstile), usually without the customer seeing a thing,
  * and sends it along; this asks Cloudflare whether it's real. Each token can
  * only be used once, and only for a few minutes.
  *
@@ -19,9 +19,9 @@
  *    (its Settings > Variables and Secrets), type Secret, like the email
  *    service's key (see mail.ts). Never in the code.
  */
-import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
-import { TURNSTILE_ACTION } from '$lib/quote/rules';
+import { dev } from '$app/env';
+import { TURNSTILE_SECRET_KEY } from '$app/env/private';
+import { TURNSTILE_ACTION } from '#lib/quote/rules.ts';
 
 /** Cloudflare's test secret, for development: passes any token at all, so never on the live site. */
 const TEST_SECRET = '1x0000000000000000000000000000000AA';
@@ -52,7 +52,7 @@ export async function verifyPerson(token: string, hostname: string, ip: string):
 	if (token.length > MAX_TOKEN_LENGTH) return { person: false, reason: 'rejected' };
 
 	// In development the form always uses the test site key, whose tokens only the test secret takes.
-	const secret = dev ? TEST_SECRET : env.TURNSTILE_SECRET_KEY;
+	const secret = dev ? TEST_SECRET : TURNSTILE_SECRET_KEY;
 	if (!secret) return { person: false, reason: 'not-checked', detail: 'TURNSTILE_SECRET_KEY is not set' };
 	if (!dev && secret === TEST_SECRET) {
 		return { person: false, reason: 'not-checked', detail: 'TURNSTILE_SECRET_KEY is the test secret, which passes anyone' };

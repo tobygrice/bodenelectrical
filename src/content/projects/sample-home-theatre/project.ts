@@ -1,4 +1,4 @@
-import { defineProject } from '$lib/projects/define';
+import { defineProject } from '#lib/projects/define.ts';
 
 export default defineProject({
 	title: `Home theatre lighting`,

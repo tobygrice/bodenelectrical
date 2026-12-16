@@ -12,13 +12,13 @@
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import quote from '$content/quote';
-	import site from '$content/site';
-	import Envelope from '$lib/components/Envelope.svelte';
-	import Handset from '$lib/components/Handset.svelte';
-	import { telLink } from '$lib/format';
-	import { goToQuote, quoteHeading } from '$lib/quote/navigate';
-	import { SECTIONS } from '$lib/sections';
+	import quote from '#content/quote.ts';
+	import site from '#content/site.ts';
+	import Envelope from '#lib/components/Envelope.svelte';
+	import Handset from '#lib/components/Handset.svelte';
+	import { telLink } from '#lib/format.ts';
+	import { goToQuote, quoteHeading } from '#lib/quote/navigate.ts';
+	import { SECTIONS } from '#lib/sections.ts';
 
 	interface Props {
 		/** Whether the lights are coming on (or are on). */

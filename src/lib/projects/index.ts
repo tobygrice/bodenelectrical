@@ -3,7 +3,7 @@
  * Nothing needs adding here for a new one: its folder's enough.
  */
 import type { Picture } from '@sveltejs/enhanced-img';
-import { formatMonth, paragraphs } from '$lib/format';
+import { formatMonth, paragraphs } from '#lib/format.ts';
 // (Project files import defineProject from ./define, never from here: this imports them.)
 import type { ProjectEntry } from './define';
 import { entries } from './entries';

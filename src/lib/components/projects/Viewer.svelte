@@ -6,8 +6,8 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { prefersReducedMotion } from '$lib/motion';
-	import type { Project } from '$lib/projects';
+	import { prefersReducedMotion } from '#lib/motion.ts';
+	import type { Project } from '#lib/projects/index.ts';
 	import { dialogAnimations } from './animations';
 	import { FRAME_SIZES, STAGE_SIZES, THUMB_SIZES } from './sizes';
 

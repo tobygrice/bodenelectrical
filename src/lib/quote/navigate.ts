@@ -1,5 +1,5 @@
-import { prefersReducedMotion } from '$lib/motion';
-import { headingId, SECTIONS } from '$lib/sections';
+import { prefersReducedMotion } from '#lib/motion.ts';
+import { headingId, SECTIONS } from '#lib/sections.ts';
 import { FIELDS } from './rules';
 
 /**

@@ -4,10 +4,10 @@
 	in README.md.
 -->
 <script lang="ts">
-	import site from '$content/site';
-	import { telLink } from '$lib/format';
-	import { SECTIONS } from '$lib/sections';
-	import { absolute } from '$lib/seo';
+	import site from '#content/site.ts';
+	import { telLink } from '#lib/format.ts';
+	import { SECTIONS } from '#lib/sections.ts';
+	import { absolute } from '#lib/seo.ts';
 </script>
 
 <svelte:head>

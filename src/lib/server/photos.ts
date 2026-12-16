@@ -6,7 +6,7 @@
  * only kinds of photo are let through (not SVGs, which can hold scripts), and
  * each is named afresh: photo-1.jpg, photo-2.png.
  *
- * The form only ever sends fresh JPEG copies (see $lib/quote/photos), without
+ * The form only ever sends fresh JPEG copies (see #lib/quote/photos), without
  * the location and the like that phones save in photos. Nothing here checks
  * that: anything sent straight to the endpoint is passed on as it came.
  */

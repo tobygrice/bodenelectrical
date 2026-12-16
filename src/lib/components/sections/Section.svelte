@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { headingId } from '$lib/sections';
+	import { headingId } from '#lib/sections.ts';
 
 	interface Props {
 		/** For links to it, like the shelf's: `#about`. */

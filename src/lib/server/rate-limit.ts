@@ -2,18 +2,19 @@
  * How often each sender can post the quote form, so nobody can flood the
  * inbox, or use up the email service's sending allowance and stop real
  * requests getting through. Cloudflare keeps count, with the limit that's
- * set in wrangler.jsonc (QUOTE_LIMIT): a few a minute, far more than anyone
+ * set in cloudflare.config.ts (QUOTE_LIMIT): a few a minute, far more than anyone
  * filling the form in needs. It counts in each of Cloudflare's locations
  * separately, and roughly, which is plenty for this.
  */
-import { dev } from '$app/environment';
+import { env } from 'cloudflare:workers';
+import { dev } from '$app/env';
 
 export type LimitVerdict = 'ok' | 'too-many' | 'not-set-up';
 
 /** Whether whoever's at the IP address `ip` can send another request just now. */
-export async function checkLimit(platform: App.Platform | undefined, ip: string): Promise<LimitVerdict> {
-	const limiter = platform?.env?.QUOTE_LIMIT;
-	// It's in wrangler.jsonc, so the live site always has it.
+export async function checkLimit(ip: string): Promise<LimitVerdict> {
+	const limiter = env.QUOTE_LIMIT;
+	// It's in cloudflare.config.ts, so the live site always has it.
 	if (!limiter) return dev ? 'ok' : 'not-set-up';
 	try {
 		const { success } = await limiter.limit({ key: sender(ip) });

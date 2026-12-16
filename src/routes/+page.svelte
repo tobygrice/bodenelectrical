@@ -5,18 +5,18 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import PendantLight from '$lib/components/PendantLight.svelte';
-	import Seo from '$lib/components/Seo.svelte';
-	import Footer from '$lib/components/footer/Footer.svelte';
-	import Landing from '$lib/components/landing/Landing.svelte';
-	import LoadScreen from '$lib/components/landing/LoadScreen.svelte';
-	import About from '$lib/components/sections/About.svelte';
-	import Work from '$lib/components/sections/Work.svelte';
-	import { waitForLights } from '$lib/landing/waitForLights';
-	import { onScreenTimeout } from '$lib/motion';
-	import { mains } from '$lib/pendant/mains.svelte';
-	import { SECTIONS } from '$lib/sections';
+	import { browser } from '$app/env';
+	import PendantLight from '#lib/components/PendantLight.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import Footer from '#lib/components/footer/Footer.svelte';
+	import Landing from '#lib/components/landing/Landing.svelte';
+	import LoadScreen from '#lib/components/landing/LoadScreen.svelte';
+	import About from '#lib/components/sections/About.svelte';
+	import Work from '#lib/components/sections/Work.svelte';
+	import { waitForLights } from '#lib/landing/waitForLights.ts';
+	import { onScreenTimeout } from '#lib/motion.ts';
+	import { mains } from '#lib/pendant/mains.svelte.ts';
+	import { SECTIONS } from '#lib/sections.ts';
 
 	/** How long (ms) the work lights get to strike, once they're asked to, before the page goes on without them. */
 	const STRIKE_PATIENCE = 4000;

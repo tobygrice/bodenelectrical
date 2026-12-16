@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-	import type { Project } from '$lib/projects';
+	import type { Project } from '#lib/projects/index.ts';
 	import Clipboard from './props/Clipboard.svelte';
 
 	interface Props {

@@ -2,7 +2,7 @@
  * A blank project to copy. This folder's left off the site, because its name
  * starts with _. See src/content/README.md for the steps.
  */
-import { defineProject } from '$lib/projects/define';
+import { defineProject } from '#lib/projects/define.ts';
 
 export default defineProject({
 	title: `Name of the job`,

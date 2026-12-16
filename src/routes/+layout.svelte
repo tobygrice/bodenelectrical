@@ -4,9 +4,9 @@
 	// Inter for reading (--font-body). See app.css.
 	import '@fontsource-variable/archivo/wdth.css';
 	import '@fontsource-variable/inter';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { asset } from '$app/paths';
-	import { arrival } from '$lib/arrival';
+	import { arrival } from '#lib/arrival.ts';
 
 	let { children } = $props();
 
@@ -17,7 +17,7 @@
 
 <svelte:head>
 	<!-- At an address of its own (it's in static/), where Google can fetch it to show in its results. -->
-	<link rel="icon" href={asset('/favicon.svg')} />
+	<link rel="icon" href={asset('favicon.svg')} />
 </svelte:head>
 
 {@render children()}

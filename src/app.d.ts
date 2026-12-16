@@ -11,15 +11,6 @@ declare global {
 			/** Whether the job sheet's taken down off the wall, to pick a project from. */
 			jobs?: boolean;
 		}
-		interface Platform {
-			/** What the Worker's given by Cloudflare: its bindings, from wrangler.jsonc. */
-			env?: {
-				/** How often each sender can post the quote form: see $lib/server/rate-limit. */
-				QUOTE_LIMIT?: {
-					limit(options: { key: string }): Promise<{ success: boolean }>;
-				};
-			};
-		}
 	}
 }
 

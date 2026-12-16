@@ -3,7 +3,7 @@
  * endpoint, and pages that aren't found. The page and its files are served
  * without it, with the same headers from _headers (keep the two the same).
  */
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
 const HEADERS: Record<string, string> = {
 	// No other site can show these in a frame. (Pages SvelteKit renders get

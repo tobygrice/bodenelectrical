@@ -8,7 +8,7 @@
 	plank (which the place draws), and the label.
 -->
 <script lang="ts">
-	import type { Project } from '$lib/projects';
+	import type { Project } from '#lib/projects/index.ts';
 	import { FRAME_SIZES } from './sizes';
 
 	interface Props {

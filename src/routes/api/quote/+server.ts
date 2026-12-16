@@ -7,8 +7,7 @@
  * most of what can go wrong, so the messages here are mainly for working out
  * what did.
  */
-import { json } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import {
 	checkFields,
 	checkPhotos,
@@ -17,12 +16,12 @@ import {
 	PHOTOS_TOO_BIG,
 	readFields,
 	TURNSTILE_FIELD
-} from '$lib/quote/rules';
-import { sendEmail } from '$lib/server/mail';
-import { readPhoto, type Photo } from '$lib/server/photos';
-import { quoteEmail } from '$lib/server/quote-email';
-import { checkLimit } from '$lib/server/rate-limit';
-import { verifyPerson } from '$lib/server/turnstile';
+} from '#lib/quote/rules.ts';
+import { sendEmail } from '#lib/server/mail.ts';
+import { readPhoto, type Photo } from '#lib/server/photos.ts';
+import { quoteEmail } from '#lib/server/quote-email.ts';
+import { checkLimit } from '#lib/server/rate-limit.ts';
+import { verifyPerson } from '#lib/server/turnstile.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -35,12 +34,12 @@ const MAX_REQUEST_BYTES = MAX_PHOTO_BYTES + 1024 * 1024;
 /** When it's not the request that's the trouble: the log says what is. */
 const NOT_SENT = `That didn't send. Please try again in a minute.`;
 
-export const POST: RequestHandler = async ({ request, url, platform, getClientAddress }) => {
+export const POST: RequestHandler = async ({ request, url, getClientAddress }) => {
 	const ip = getClientAddress();
-	const limit = await checkLimit(platform, ip);
+	const limit = await checkLimit(ip);
 	if (limit === 'too-many') return refuse(429, 'Too many requests at once. Please wait a minute.');
 	if (limit === 'not-set-up') {
-		console.error('[quote] Not sent: no QUOTE_LIMIT rate limit (see wrangler.jsonc)');
+		console.error('[quote] Not sent: no QUOTE_LIMIT rate limit (see cloudflare.config.ts)');
 		return refuse(503, NOT_SENT);
 	}
 
@@ -74,11 +73,11 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 	// In the email's subject, the log and the answer, to match them up without saying whose it is.
 	const reference = crypto.randomUUID();
 	const result = await sendEmail(quoteEmail(fields, photos, reference));
-	if (result.sent) return json({ ok: true, reference });
+	if (result.sent) return Response.json({ ok: true, reference });
 
 	if (dev && result.reason === 'not-connected') {
 		console.info('[quote] Preview only, as email is not connected:', { reference, photos: photos.length });
-		return json({ ok: false, preview: true });
+		return Response.json({ ok: false, preview: true });
 	}
 
 	const why = result.reason === 'failed' ? result.detail : result.reason;
@@ -87,7 +86,7 @@ export const POST: RequestHandler = async ({ request, url, platform, getClientAd
 };
 
 function refuse(status: number, message: string): Response {
-	return json({ ok: false, message }, { status });
+	return Response.json({ ok: false, message }, { status });
 }
 
 /**

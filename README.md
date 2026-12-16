@@ -23,20 +23,21 @@ npm run check   # type-check everything
 npm test        # quote rules and photo handling
 npm run build   # makes the Worker and static pages
 npm run test:browser # smoke tests with local Chrome after building
-npm run preview # serves the build on Cloudflare's own runtime, at http://localhost:8787
+npm run preview # serves the build on Cloudflare's own runtime, at http://localhost:4173
 ```
 
-It needs Node.js 22.19 or later (Cloudflare builds with the version in
-`.node-version`).
+It needs Node.js 26.12 or later, or 24.22 or later in the 24 series (Cloudflare
+builds with the version in `.node-version`).
 
 The page is built ahead of time (prerendered), so a mistake in
 `src/content` stops the build with a message saying what's wrong, rather
 than taking the live site down.
 
-For a clean check, use `npm ci` in a fresh checkout. The browser suite starts
-Wrangler on port 8795 and Vite on 5195. If Vite is already running, use
-`TEST_DEV_URL=http://localhost:5173 npm run test:browser`. The tests simulate
-verification and delivery. Use `git diff --check` to catch whitespace errors.
+For a clean check, use `npm ci` in a fresh checkout. The browser suite serves
+the build on port 8795 and starts the development server on 5195. If that's
+already running, use `TEST_DEV_URL=http://localhost:5173 npm run test:browser`.
+The tests simulate verification and delivery. Use `git diff --check` to catch
+whitespace errors.
 
 The demo includes all sample projects. Before publishing, replace the examples,
 confirm photo and branding permissions and the hosting and maintenance agreement,
@@ -60,7 +61,8 @@ The build writes browser software and font notices to `/third-party-notices.txt`
 | `src/lib/sections.ts`     | The ids of the page's sections, which links to them use                       |
 | `src/lib/seo.ts`          | What search engines and link previews read: see below                         |
 | `static`                  | Files served as they are: the favicon and the link-preview picture            |
-| `wrangler.jsonc`          | The site's settings on Cloudflare: see below                                  |
+| `cloudflare.config.ts`    | The site's settings on Cloudflare: see below                                  |
+| `src/env.ts`              | The secrets the site's given from outside the code                            |
 | `_headers`                | Security headers for the page and its files: see "Security" below             |
 
 ### Hosting
@@ -71,9 +73,10 @@ Cloudflare serves the static pages and runs the Worker for the quote form.
 
 1. In Cloudflare's dashboard, under **Workers & Pages**, create a Worker by
    importing the GitHub repository. Call it `bodenelectrical` (the `name` in
-   `wrangler.jsonc`: Cloudflare won't deploy it under another).
-2. Build command `npm run build`; deploy command `npx wrangler deploy` (the
-   default).
+   `cloudflare.config.ts`: Cloudflare won't deploy it under another).
+2. Build command `npm run build`; deploy command `npx cf deploy --prebuilt`,
+   in place of the default, `npx wrangler deploy`, which can't deploy it. If
+   other branches are built too, their command is `npx cf previews deploy`.
 3. It's then live at `bodenelectrical.<your-subdomain>.workers.dev`. For the
    real address, add `bodenelectrical.com.au` under the Worker's **Settings >
    Domains & Routes** (the domain has to be on the same Cloudflare account).
@@ -84,7 +87,7 @@ Cloudflare serves the static pages and runs the Worker for the quote form.
    Leave its HSTS setting off: the site sends that itself (see "Security"
    below).
 
-The Worker's settings are in `wrangler.jsonc`, and each deploy applies them
+The Worker's settings are in `cloudflare.config.ts`, and each deploy applies them
 over the dashboard's. Secrets (the email key, see below) are the exception:
 they're set in the dashboard, never in a file. What the quote endpoint logs
 (requests that didn't send, say) is under the Worker's **Observability**.

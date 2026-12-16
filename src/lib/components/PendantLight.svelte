@@ -6,13 +6,13 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { onScreenTimeout, prefersReducedMotion } from '$lib/motion';
-	import { Filament } from '$lib/pendant/filament';
-	import { mains } from '$lib/pendant/mains.svelte';
-	import { clamp } from '$lib/pendant/maths';
-	import { OverheadLights } from '$lib/pendant/overhead';
-	import { PanelLights } from '$lib/pendant/panels';
-	import { Pendant, type PendantLayout } from '$lib/pendant/physics';
+	import { onScreenTimeout, prefersReducedMotion } from '#lib/motion.ts';
+	import { Filament } from '#lib/pendant/filament.ts';
+	import { mains } from '#lib/pendant/mains.svelte.ts';
+	import { clamp } from '#lib/pendant/maths.ts';
+	import { OverheadLights } from '#lib/pendant/overhead.ts';
+	import { PanelLights } from '#lib/pendant/panels.ts';
+	import { Pendant, type PendantLayout } from '#lib/pendant/physics.ts';
 	import {
 		BULB,
 		drawFixture,
@@ -25,7 +25,7 @@
 		type LightModel,
 		type LightState,
 		type PanelPose
-	} from '$lib/pendant/render';
+	} from '#lib/pendant/render.ts';
 
 	/*
 	 * The canvases are fixed to the window, over the whole page: the bulb

@@ -5,7 +5,7 @@
 	assets/boden-electrical-stacked-dark.svg), for narrow spaces.
 -->
 <script lang="ts">
-	import site from '$content/site';
+	import site from '#content/site.ts';
 
 	interface Props {
 		/** The emblem over the wordmark, rather than beside it. */

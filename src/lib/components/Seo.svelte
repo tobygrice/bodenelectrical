@@ -1,11 +1,11 @@
 <!--
 	What search engines and link previews read about the page, none of it on
 	it: its title and description, its real address, the picture that comes
-	with links to it, and the business, in schema.org's terms (see $lib/seo).
+	with links to it, and the business, in schema.org's terms (see #lib/seo).
 -->
 <script lang="ts">
-	import site from '$content/site';
-	import { HOME, PREVIEW, STRUCTURED_DATA, jsonLd } from '$lib/seo';
+	import site from '#content/site.ts';
+	import { HOME, PREVIEW, STRUCTURED_DATA, jsonLd } from '#lib/seo.ts';
 </script>
 
 <svelte:head>

@@ -25,12 +25,12 @@
 -->
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
-	import { beforeNavigate, pushState, replaceState } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { prefersReducedMotion } from '$lib/motion';
-	import type { Project } from '$lib/projects';
-	import { arrival } from '$lib/arrival';
-	import Toolbox from '$lib/components/shelf/Toolbox.svelte';
+	import { prefersReducedMotion } from '#lib/motion.ts';
+	import type { Project } from '#lib/projects/index.ts';
+	import { arrival } from '#lib/arrival.ts';
+	import Toolbox from '#lib/components/shelf/Toolbox.svelte';
 	import Frame from './Frame.svelte';
 	import JobList from './JobList.svelte';
 	import JobSheet from './JobSheet.svelte';
@@ -76,7 +76,9 @@
 	}
 
 	// Going anywhere else stops it. (Back and Forward between this page's own steps don't count as navigating.)
-	beforeNavigate(cancelSelection);
+	beforeNavigate(({ shallow }) => {
+		if (!shallow) cancelSelection();
+	});
 	onMount(() => {
 		window.addEventListener('popstate', cancelSelection);
 		window.addEventListener('hashchange', cancelSelection);
@@ -87,12 +89,23 @@
 		};
 	});
 
+	/**
+	 * Changes what's down off the wall, in a new step in the browser's
+	 * history, or in place of the one it's on. It's only done once this
+	 * settles, not straight away.
+	 */
+	function step(state: App.PageState, { replace }: { replace: boolean }): Promise<void> {
+		return goto(location.href, { shallow: true, replace, state });
+	}
+
 	/** Takes a project, or the job sheet, down off the wall. */
-	function open(state: App.PageState) {
+	async function open(state: App.PageState) {
 		// Instead of one that was on its way, if there is one, in the same step: or Back would bring the job sheet out again.
-		const step = selection ? replaceState : pushState;
-		cancelSelection();
-		step('', state);
+		const instead = selection;
+		instead?.abort();
+		await step(state, { replace: !!instead });
+		// Not before then, or the job sheet would be brought out again until it's done.
+		if (selection === instead) cancelSelection();
 	}
 
 	/**
@@ -104,7 +117,7 @@
 	async function choose(id: string) {
 		if (!phoneSheet?.offsetWidth) {
 			refocus = pinnedSheet?.closest('button') ?? undefined;
-			replaceState('', { project: id });
+			await step({ project: id }, { replace: true });
 			return;
 		}
 
@@ -129,8 +142,9 @@
 		await settled(signal);
 		if (!current()) return;
 		photo?.closest('button')?.focus({ preventScroll: true });
-		replaceState('', { project: id });
-		cancelSelection();
+		await step({ project: id }, { replace: true });
+		// (Not before then: see `open`.)
+		if (selection === controller) cancelSelection();
 	}
 
 	/** Once whatever's scrolling has stopped: nothing's moved for a moment (or it's been too long). */
@@ -218,7 +232,7 @@
 	onMount(() => {
 		const how = arrival();
 		if (how !== 'reload' && how !== 'back_forward') return;
-		const timer = setTimeout(() => replaceState(location.href, {}));
+		const timer = setTimeout(() => step({}, { replace: true }));
 		return () => clearTimeout(timer);
 	});
 </script>

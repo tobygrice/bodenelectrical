@@ -2,10 +2,10 @@
  * Cloudflare Turnstile, in the quote form: it checks whoever's filling it in
  * is a person, usually without them seeing a thing, and now and then asks
  * them to tick a box. Its answer, a token, goes with the request, and the
- * server checks it's real (see $lib/server/turnstile, which has the steps
+ * server checks it's real (see #lib/server/turnstile, which has the steps
  * to set it up). It's only loaded once someone starts on the form.
  */
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { TURNSTILE_ACTION } from './rules';
 
 /**

@@ -31,7 +31,7 @@ export function needsConfirmation(data: FormData): boolean {
 
 /**
  * The form field the Turnstile check's answer goes in (see
- * $lib/quote/turnstile, and $lib/server/turnstile for checking it).
+ * #lib/quote/turnstile, and #lib/server/turnstile for checking it).
  */
 export const TURNSTILE_FIELD = 'cf-turnstile-response';
 
@@ -45,7 +45,7 @@ export const TURNSTILE_ACTION = 'quote';
  * An email address, plainly written: name@example.com. Stricter than email
  * itself, on purpose. Quotes, angle brackets, spaces and ? , ; : ( ) [ ] \
  * can turn one address into several, or into a link that does more than
- * reply to it (see the Reply-To and the link in $lib/server/quote-email).
+ * reply to it (see the Reply-To and the link in #lib/server/quote-email).
  */
 const EMAIL =
 	/^[\w!#$%&'*+/=^`{|}~-]+(?:\.[\w!#$%&'*+/=^`{|}~-]+)*@(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*[a-z\d]$/i;

@@ -3,10 +3,10 @@
 	heading are in src/content/work.ts, and the projects in src/content/projects.
 -->
 <script lang="ts">
-	import work from '$content/work';
-	import Shelving from '$lib/components/projects/Shelving.svelte';
-	import { projects } from '$lib/projects';
-	import { SECTIONS } from '$lib/sections';
+	import work from '#content/work.ts';
+	import Shelving from '#lib/components/projects/Shelving.svelte';
+	import { projects } from '#lib/projects/index.ts';
+	import { SECTIONS } from '#lib/sections.ts';
 	import Section from './Section.svelte';
 </script>
 

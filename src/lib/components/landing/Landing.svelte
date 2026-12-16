@@ -17,10 +17,10 @@
 	CallToAction.svelte).
 -->
 <script lang="ts">
-	import about from '$content/about';
-	import QuoteForm from '$lib/components/quote/QuoteForm.svelte';
-	import Shelf from '$lib/components/shelf/Shelf.svelte';
-	import { SECTIONS } from '$lib/sections';
+	import about from '#content/about.ts';
+	import QuoteForm from '#lib/components/quote/QuoteForm.svelte';
+	import Shelf from '#lib/components/shelf/Shelf.svelte';
+	import { SECTIONS } from '#lib/sections.ts';
 	import Brand from './Brand.svelte';
 	import CallSign from './CallSign.svelte';
 	import CallToAction from './CallToAction.svelte';

@@ -2,7 +2,7 @@
  * Tells search engines they're welcome everywhere, and where the list of
  * pages is. Built once, with the site, as a plain file.
  */
-import { absolute } from '$lib/seo';
+import { absolute } from '#lib/seo.ts';
 
 export const prerender = true;
 
