@@ -10,7 +10,7 @@ export default {
 	phone: `08 8269 1886`,
 
 	/** The email address, on the switchboard at the foot of the page. The planned destination for the quote form. */
-	email: `james@bodenelectrical.com.au`,
+	email: `info@bodenelectrical.com.au`,
 
 	/** The electrical contractor's licence number, on the switchboard at the foot of the page. */
 	licence: `BLD 358663`,
