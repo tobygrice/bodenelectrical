@@ -29,8 +29,9 @@ These are in `site.ts`, and none of them are on the page itself:
   with links to the site sent in messages.
 - **`website`**: the site's address. Google's told this is the real one.
 - **`profiles`**: the business's pages elsewhere, like its Google Business
-  Profile, so Google knows they're the same business. Add Facebook or
-  Instagram here if it gets them.
+  Profile, so Google knows they're the same business. Add Facebook or other
+  pages here if it gets them (Instagram is included automatically from
+  `instagram`).
 
 Google reads the projects' titles, places and descriptions too, so
 mentioning the suburb and the kind of job (a switchboard upgrade, say) helps

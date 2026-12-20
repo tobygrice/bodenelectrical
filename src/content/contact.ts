@@ -1,6 +1,6 @@
 /*
  * The "Contact" section: the switchboard at the foot of the page. The phone
- * number, email, licence and ABN on it are in site.ts.
+ * number, email, Instagram, licence and ABN on it are in site.ts.
  * Change the words between the `backticks`.
  */
 export default {

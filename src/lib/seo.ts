@@ -11,7 +11,7 @@
  */
 import { asset } from '$app/paths';
 import site from '#content/site.ts';
-import { internationalPhone } from '#lib/format.ts';
+import { instagramLink, internationalPhone } from '#lib/format.ts';
 
 /** The home page, at the site's own address: the real one, wherever else it's served from. */
 export const HOME = `https://${site.website}/`;
@@ -30,6 +30,11 @@ export const PREVIEW = {
 };
 
 const BUSINESS = `${HOME}#business`;
+
+const instagram = instagramLink(site.instagram);
+const profiles = [...site.profiles, ...(instagram ? [instagram] : [])].filter(
+	(url, i, all) => all.findIndex((other) => other.replace(/\/+$/, '') === url.replace(/\/+$/, '')) === i
+);
 
 /**
  * The business, in schema.org's terms (see
@@ -70,7 +75,7 @@ export const STRUCTURED_DATA = {
 				{ '@type': 'PropertyValue', propertyID: "Electrical contractor's licence", value: site.licence },
 				{ '@type': 'PropertyValue', propertyID: 'ABN', value: site.abn }
 			],
-			sameAs: site.profiles
+			sameAs: profiles
 		},
 		{
 			'@type': 'WebSite',

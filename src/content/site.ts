@@ -12,6 +12,9 @@ export default {
 	/** The email address, on the switchboard at the foot of the page. The planned destination for the quote form. */
 	email: `info@bodenelectrical.com.au`,
 
+	/** The Instagram handle, on the switchboard at the foot of the page (leave blank to leave it out). */
+	instagram: `@bodenelectrical`,
+
 	/** The electrical contractor's licence number, on the switchboard at the foot of the page. */
 	licence: `BLD 358663`,
 

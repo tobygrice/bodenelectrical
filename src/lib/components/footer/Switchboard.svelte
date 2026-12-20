@@ -10,11 +10,14 @@
 	import contact from '#content/contact.ts';
 	import quote from '#content/quote.ts';
 	import site from '#content/site.ts';
+	import Instagram from '#lib/components/Instagram.svelte';
 	import Logo from '#lib/components/Logo.svelte';
-	import { telLink } from '#lib/format.ts';
+	import { instagramHandle, instagramLink, telLink } from '#lib/format.ts';
 	import { mains } from '#lib/pendant/mains.svelte.ts';
 	import { goToQuote } from '#lib/quote/navigate.ts';
 	import { headingId, SECTIONS } from '#lib/sections.ts';
+
+	const instagram = instagramHandle(site.instagram);
 
 	/** Straight into the form's first box, ready to type. */
 	function startQuote(event: MouseEvent) {
@@ -49,6 +52,18 @@
 						<dt>Email</dt>
 						<dd><a href="mailto:{site.email}">{site.email}</a></dd>
 					</div>
+					{#if instagram}
+						<div class="row instagram">
+							<dt>Instagram</dt>
+							<dd>
+								<a href={instagramLink(site.instagram)} target="_blank" rel="noopener noreferrer">
+									<span class="icon"><Instagram size="1.08em" /></span>
+									<span class="handle">@{instagram}</span>
+									<span class="visually-hidden"> (opens in a new tab)</span>
+								</a>
+							</dd>
+						</div>
+					{/if}
 					<div class="row">
 						<dt>Licence</dt>
 						<dd>{site.licence}</dd>
@@ -194,7 +209,7 @@
 		margin-bottom: clamp(1rem, 3cqi, 1.4rem);
 	}
 
-	/* Each detail under its name: the phone and email on their own lines, then the numbers side by side. */
+	/* Each detail under its name: phone, email and Instagram on their own lines, then the numbers side by side. */
 	.details {
 		display: grid;
 		grid-template-columns: auto auto;
@@ -209,7 +224,8 @@
 	}
 
 	.phone,
-	.email {
+	.email,
+	.instagram {
 		grid-column: 1 / -1;
 	}
 
@@ -247,6 +263,30 @@
 	.details a:focus-visible {
 		outline: 2px solid #29a8ef;
 		outline-offset: 3px;
+	}
+
+	.instagram a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45em;
+		/* The underline sits under the handle rather than the icon. */
+		background: none;
+	}
+
+	.instagram .icon {
+		display: inline-flex;
+		flex-shrink: 0;
+		color: #b7c2d4;
+		transition: color 0.2s;
+	}
+
+	.instagram .handle {
+		background: linear-gradient(#29a8ef, #29a8ef) left bottom / 0 1px no-repeat;
+		transition: background-size 0.2s;
+	}
+
+	.instagram a:focus-visible .icon {
+		color: #29a8ef;
 	}
 
 	/*
@@ -491,6 +531,14 @@
 
 	@media (hover: hover) {
 		.details a:hover {
+			background-size: 100% 1px;
+		}
+
+		.instagram a:hover .icon {
+			color: #29a8ef;
+		}
+
+		.instagram a:hover .handle {
 			background-size: 100% 1px;
 		}
 

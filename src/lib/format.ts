@@ -23,6 +23,24 @@ export function telLink(phone: string): string {
 	return 'tel:' + internationalPhone(phone);
 }
 
+/**
+ * An Instagram handle, however it's written in site.ts (`@bodenelectrical`,
+ * `bodenelectrical`, or the full address), without the `@`.
+ */
+export function instagramHandle(value: string): string {
+	return value
+		.trim()
+		.replace(/^https?:\/\/(?:www\.)?instagram\.com\//i, '')
+		.replace(/[/?#].*$/, '')
+		.replace(/^@+/, '');
+}
+
+/** The address of an Instagram profile, from its handle or URL. */
+export function instagramLink(value: string): string {
+	const handle = instagramHandle(value);
+	return handle ? `https://www.instagram.com/${handle}/` : '';
+}
+
 const MONTHS = [
 	'January',
 	'February',
